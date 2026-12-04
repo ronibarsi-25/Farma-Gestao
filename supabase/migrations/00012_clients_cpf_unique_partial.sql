@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS clients_cpf_unique ON clients (cpf) WHERE cpf IS NOT NULL;

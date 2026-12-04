@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react';
+import MainLayout from '@/components/layouts/MainLayout';
+import { supabase } from '@/db/supabase';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { toast } from 'sonner';
+import { Plus, Search, Pencil } from 'lucide-react';
+import type { Product, Supplier, ProductCategory } from '@/types';
+
+const CATEGORIES: { value: ProductCategory; label: string }[] = [
+  { value: 'medicamento', label: 'Medicamento' },
+  { value: 'higiene', label: 'Higiene' },
+  { value: 'cosmetico', label: 'Cosmético' },
+  { value: 'suplemento', label: 'Suplemento' },
+  { value: 'equipamento', label: 'Equipamento' },
+  { value: 'outro', label: 'Outro' },
+];
+
+export default function ProdutosPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({ name: '', barcode: '', category: 'medicamento' as ProductCategory, description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' });
+
+  const load = async () => {
+    const q = supabase.from('products').select('*, supplier:suppliers(name)').eq('is_active', true).order('name');
+    if (search) q.or(`name.ilike.%${search}%,barcode.ilike.%${search}%`);
+    const { data } = await q.limit(100);
+    setProducts(data || []);
+    const { data: sup } = await supabase.from('suppliers').select('id,name').eq('is_active', true).order('name');
+    setSuppliers((sup || []) as Supplier[]);
+  };
+
+  useEffect(() => { load(); }, [search]);
+
+  const openNew = () => { setEditing(null); setForm({ name: '', barcode: '', category: 'medicamento', description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' }); setOpen(true); };
+  const openEdit = (p: Product) => { setEditing(p); setForm({ name: p.name, barcode: p.barcode || '', category: p.category, description: p.description || '', price: p.price, cost_price: p.cost_price || 0, stock_quantity: p.stock_quantity, min_stock: p.min_stock, supplier_id: p.supplier_id || '', is_controlled: p.is_controlled, is_thermolabile: p.is_thermolabile, min_temperature: p.min_temperature?.toString() || '', max_temperature: p.max_temperature?.toString() || '', sold_by_weight: p.sold_by_weight, requires_prescription: p.requires_prescription, expiry_date: p.expiry_date || '', batch_number: p.batch_number || '' }); setOpen(true); };
+
+  const save = async () => {
+    if (!form.name.trim()) { toast.error('Nome é obrigatório'); return; }
+    setLoading(true);
+    const payload = { ...form, barcode: form.barcode || null, supplier_id: form.supplier_id || null, expiry_date: form.expiry_date || null, batch_number: form.batch_number || null, min_temperature: form.min_temperature ? Number(form.min_temperature) : null, max_temperature: form.max_temperature ? Number(form.max_temperature) : null };
+    if (editing) {
+      const { error } = await supabase.from('products').update(payload).eq('id', editing.id);
+      if (error) { toast.error(error.message); } else { toast.success('Produto atualizado'); setOpen(false); load(); }
+    } else {
+      const { error } = await supabase.from('products').insert(payload);
+      if (error) { toast.error(error.message); } else { toast.success('Produto cadastrado'); setOpen(false); load(); }
+    }
+    setLoading(false);
+  };
+
+  return (
+    <MainLayout>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h1 className="text-xl font-bold">Produtos</h1>
+          <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" />Novo Produto</Button>
+        </div>
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Buscar nome ou código de barras..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Nome</th><th className="px-4 py-2 text-left whitespace-nowrap">Categoria</th><th className="px-4 py-2 text-right whitespace-nowrap">Preço</th><th className="px-4 py-2 text-right whitespace-nowrap">Estoque</th><th className="px-4 py-2 text-left whitespace-nowrap">Validade</th><th className="px-4 py-2 text-left whitespace-nowrap">Flags</th><th className="px-4 py-2 whitespace-nowrap"></th></tr></thead>
+          <tbody>{products.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
+            {products.map(p => (
+              <tr key={p.id} className="border-t hover:bg-muted/50">
+                <td className="px-4 py-2 font-medium">{p.name}</td>
+                <td className="px-4 py-2 text-muted-foreground capitalize">{p.category}</td>
+                <td className="px-4 py-2 text-right">R$ {p.price.toFixed(2)}</td>
+                <td className="px-4 py-2 text-right"><span className={p.stock_quantity <= p.min_stock ? 'text-warning font-medium' : ''}>{p.stock_quantity}</span></td>
+                <td className="px-4 py-2 text-muted-foreground text-xs">{p.expiry_date ? new Date(p.expiry_date).toLocaleDateString('pt-BR') : '-'}</td>
+                <td className="px-4 py-2"><div className="flex gap-1 flex-wrap">{p.is_controlled && <span className="badge-controlled">Ctrl</span>}{p.is_thermolabile && <span className="badge-low-stock">Termo</span>}{p.requires_prescription && <span className="badge-pending">Rx</span>}</div></td>
+                <td className="px-4 py-2"><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(p)}><Pencil className="w-3.5 h-3.5" /></Button></td>
+              </tr>
+            ))}
+          </tbody></table></div></CardContent></Card>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-2xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing ? 'Editar Produto' : 'Novo Produto'}</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="md:col-span-2 space-y-1"><Label>Nome *</Label><Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Código de Barras</Label><Input value={form.barcode} onChange={e => setForm(f => ({ ...f, barcode: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Categoria</Label><Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v as ProductCategory }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Preço Venda (R$)</Label><Input type="number" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: Number(e.target.value) }))} /></div>
+            <div className="space-y-1"><Label>Preço Custo (R$)</Label><Input type="number" step="0.01" value={form.cost_price} onChange={e => setForm(f => ({ ...f, cost_price: Number(e.target.value) }))} /></div>
+            <div className="space-y-1"><Label>Estoque Atual</Label><Input type="number" value={form.stock_quantity} onChange={e => setForm(f => ({ ...f, stock_quantity: Number(e.target.value) }))} /></div>
+            <div className="space-y-1"><Label>Estoque Mínimo</Label><Input type="number" value={form.min_stock} onChange={e => setForm(f => ({ ...f, min_stock: Number(e.target.value) }))} /></div>
+            <div className="space-y-1"><Label>Fornecedor</Label><Select value={form.supplier_id || 'none'} onValueChange={v => setForm(f => ({ ...f, supplier_id: v === 'none' ? '' : v }))}><SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger><SelectContent><SelectItem value="none">Nenhum</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Validade</Label><Input type="date" value={form.expiry_date} onChange={e => setForm(f => ({ ...f, expiry_date: e.target.value }))} /></div>
+            <div className="space-y-1"><Label>Lote</Label><Input value={form.batch_number} onChange={e => setForm(f => ({ ...f, batch_number: e.target.value }))} /></div>
+            <div className="md:col-span-2 flex flex-wrap gap-4">
+              {([['is_controlled','Controlado'],['is_thermolabile','Termolábil'],['sold_by_weight','Vendido por Peso'],['requires_prescription','Exige Prescrição']] as [keyof typeof form, string][]).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2 cursor-pointer text-sm">
+                  <Checkbox checked={!!form[key]} onCheckedChange={v => setForm(f => ({ ...f, [key]: !!v }))} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {form.is_thermolabile && (<>
+              <div className="space-y-1"><Label>Temp. Mín. (°C)</Label><Input type="number" value={form.min_temperature} onChange={e => setForm(f => ({ ...f, min_temperature: e.target.value }))} /></div>
+              <div className="space-y-1"><Label>Temp. Máx. (°C)</Label><Input type="number" value={form.max_temperature} onChange={e => setForm(f => ({ ...f, max_temperature: e.target.value }))} /></div>
+            </>)}
+          </div>
+          <div className="flex justify-end gap-2 mt-2">
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button onClick={save} disabled={loading}>{loading ? 'Salvando...' : 'Salvar'}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </MainLayout>
+  );
+}
