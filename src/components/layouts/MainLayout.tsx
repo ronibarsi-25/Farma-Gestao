@@ -19,9 +19,10 @@ import {
   BarChart3, Settings, ChevronDown, ChevronRight, Menu, FlaskConical,
   Thermometer, TrendingUp, TrendingDown, Shield, Banknote, Building2, LogOut, User,
   Activity, Receipt, HeartPulse, ScrollText, ShoppingBag, Heart, KeyRound,
-  UploadCloud, LockOpen, PackagePlus
+  UploadCloud, LockOpen, PackagePlus, Copy, Check, Monitor
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import { canSeeGroup, ROLE_LABELS } from '@/lib/permissions';
 import type { UserRole } from '@/types';
 
@@ -231,6 +232,18 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [copiedIp, setCopiedIp] = useState(false);
+
+  const handleCopyOrigin = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      setCopiedIp(true);
+      toast.success('Endereço copiado! Abra nos terminais Caixa/Balcão.');
+      setTimeout(() => setCopiedIp(false), 2000);
+    } catch {
+      toast.error('Não foi possível copiar. Selecione o endereço manualmente.');
+    }
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -279,6 +292,46 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             <Activity className="w-3 h-3" />
             <span>Sistema Ativo</span>
           </Badge>
+
+          {/* Terminal access badge */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="hidden md:flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                title="Endereço para abrir o sistema nos terminais da rede local"
+              >
+                <Monitor className="w-3 h-3" />
+                <span>Acesso Terminais (IP)</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                Acesse este endereço nos terminais Caixa/Balcão da rede local
+              </DropdownMenuLabel>
+              <div className="px-2 pb-2">
+                <div className="flex items-center gap-2 rounded-md border border-border bg-muted/50 px-2 py-1.5">
+                  <code className="min-w-0 flex-1 truncate font-mono text-xs">
+                    {window.location.origin}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 shrink-0"
+                    onClick={handleCopyOrigin}
+                    title="Copiar endereço"
+                  >
+                    {copiedIp ? (
+                      <Check className="h-3.5 w-3.5 text-success" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* User menu */}
           <DropdownMenu>
