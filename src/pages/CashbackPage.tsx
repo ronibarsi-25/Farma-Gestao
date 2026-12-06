@@ -53,7 +53,7 @@ export default function CashbackPage() {
           <CardContent className="p-0">
             <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Cliente</th><th className="px-4 py-2 text-right whitespace-nowrap">Saldo</th><th className="px-4 py-2 text-left whitespace-nowrap">Validade</th></tr></thead>
               <tbody>{clients.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">Nenhum cliente com cashback</td></tr>}
-                {clients.map(c => <tr key={c.id} className="border-t hover:bg-muted/50"><td className="px-4 py-2 font-medium">{c.name}</td><td className="px-4 py-2 text-right font-bold text-success">R$ {c.cashback_balance.toFixed(2)}</td><td className="px-4 py-2 text-xs text-muted-foreground">{c.cashback_expiry ? new Date(c.cashback_expiry).toLocaleDateString('pt-BR') : '-'}</td></tr>)}
+                {clients.map(c => <tr key={c.id} className="border-t hover:bg-muted/50"><td className="px-4 py-2 font-medium">{c.name}</td><td className="px-4 py-2 text-right font-bold text-success">R$ {(Number(c.cashback_balance) || 0).toFixed(2)}</td><td className="px-4 py-2 text-xs text-muted-foreground">{c.cashback_expiry ? new Date(c.cashback_expiry).toLocaleDateString('pt-BR') : '-'}</td></tr>)}
               </tbody>
             </table></div>
           </CardContent>

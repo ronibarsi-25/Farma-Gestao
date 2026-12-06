@@ -8,13 +8,57 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Settings, Bell, Plug } from 'lucide-react';
+import { Settings, Bell, Plug, Download, Loader2 } from 'lucide-react';
 
 interface ConfigData { key: string; value: string }
 
 export default function ConfiguracoesPage() {
   const [configs, setConfigs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [backupLoading, setBackupLoading] = useState(false);
+
+  const downloadBackup = async () => {
+    setBackupLoading(true);
+    try {
+      const tables = [
+        'clients', 'client_addresses', 'products', 'suppliers', 'sales', 'sale_items',
+        'payment_splits', 'profiles', 'configurations', 'cash_registers', 'accounts_receivable',
+        'accounts_payable', 'credit_sales', 'credit_payments', 'prescriptions', 'deliveries',
+        'campaigns', 'campaign_products', 'cashback_rules', 'loyalty_rules', 'stock_movements',
+        'stock_entries', 'stock_entry_items', 'branches', 'pre_sales', 'pre_sale_items',
+        'purchase_orders', 'purchase_order_items', 'invoices', 'nfe_attempts', 'sngpc_entries',
+        'farmacia_popular_sales', 'epharma_sales', 'portal_drogaria_orders', 'catalog_orders',
+        'manipulation_formulas', 'manipulation_orders', 'telemedicine_appointments', 'time_clocks',
+        'timeclock_entries', 'training_modules', 'training_assignments', 'reverse_logistics',
+        'temperature_readings', 'health_plans', 'commissions', 'client_segments', 'chatbot_faqs',
+        'notification_templates', 'integration_settings', 'pickup_schedules', 'role_permissions',
+      ];
+      const dataMap: Record<string, unknown> = {};
+      for (const table of tables) {
+        const { data, error } = await supabase.from(table).select('*').limit(5000);
+        dataMap[table] = error ? { error: error.message } : (data ?? []);
+      }
+      const backup = {
+        app: 'FarmaGestao',
+        generated_at: new Date().toISOString(),
+        tables: dataMap,
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `farmagestao-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Backup gerado com sucesso!');
+    } catch {
+      toast.error('Erro ao gerar backup. Tente novamente.');
+    } finally {
+      setBackupLoading(false);
+    }
+  };
 
   const load = async () => {
     const { data } = await supabase.from('configurations').select('key, value');
@@ -42,7 +86,7 @@ export default function ConfiguracoesPage() {
       <div className="space-y-4">
         <h1 className="text-xl font-bold flex items-center gap-2"><Settings className="w-5 h-5 text-primary" />Configurações</h1>
         <Tabs defaultValue="integracoes">
-          <TabsList><TabsTrigger value="integracoes">Integrações</TabsTrigger><TabsTrigger value="notificacoes">Notificações</TabsTrigger><TabsTrigger value="farmacia">Farmácia</TabsTrigger></TabsList>
+          <TabsList><TabsTrigger value="integracoes">Integrações</TabsTrigger><TabsTrigger value="notificacoes">Notificações</TabsTrigger><TabsTrigger value="farmacia">Farmácia</TabsTrigger><TabsTrigger value="backup">Backup</TabsTrigger></TabsList>
 
           <TabsContent value="integracoes">
             <div className="space-y-4">
@@ -117,6 +161,26 @@ export default function ConfiguracoesPage() {
                 <div className="space-y-1"><Label>E-mail</Label><Input value={configs['pharmacy_email'] || ''} onChange={e => set('pharmacy_email', e.target.value)} /></div>
                 <div className="space-y-1"><Label>Farmacêutico Responsável (CRF)</Label><Input value={configs['pharmacist_crf'] || ''} onChange={e => set('pharmacist_crf', e.target.value)} /></div>
                 <Button size="sm" onClick={() => save(['pharmacy_name', 'pharmacy_cnpj', 'pharmacy_address', 'pharmacy_phone', 'pharmacy_email', 'pharmacist_crf'])} disabled={loading}>Salvar</Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="backup">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Download className="w-4 h-4" />Backup de Dados
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground text-pretty">
+                  Exporte todos os dados do sistema (clientes, endereços, produtos, vendas,
+                  financeiro, estoque e configurações) em um arquivo .json para guardar em local seguro.
+                </p>
+                <Button size="sm" className="gap-2" onClick={downloadBackup} disabled={backupLoading}>
+                  {backupLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  {backupLoading ? 'Gerando backup...' : 'Baixar Backup (.json)'}
+                </Button>
               </CardContent>
             </Card>
           </TabsContent>

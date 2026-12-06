@@ -507,7 +507,7 @@ export default function NfePage() {
                     )}
                     {sales.filter(s => !s.has_invoice).map(s => (
                       <SelectItem key={s.id} value={s.id}>
-                        {s.sale_number} — R$ {Number(s.total).toFixed(2)}
+                        {s.sale_number} — R$ {(Number(s.total) || 0).toFixed(2)}
                         {s.client?.name ? ` • ${s.client.name}` : ''}
                       </SelectItem>
                     ))}
@@ -546,7 +546,7 @@ export default function NfePage() {
                     return (
                       <>
                         <div className="flex justify-between"><span className="text-muted-foreground">Venda</span><span className="font-mono">{s.sale_number}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Valor</span><span>R$ {Number(s.total).toFixed(2)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Valor</span><span>R$ {(Number(s.total) || 0).toFixed(2)}</span></div>
                         <div className="flex justify-between"><span className="text-muted-foreground">Série</span><span>{selectedSeries}</span></div>
                         <div className="flex justify-between"><span className="text-muted-foreground">Emissão</span><span>{format(new Date(), 'dd/MM/yyyy HH:mm')}</span></div>
                       </>

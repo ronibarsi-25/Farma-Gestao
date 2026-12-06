@@ -43,9 +43,9 @@ export default function CrediarioPage() {
             {items.map(c => (
               <tr key={c.id} className="border-t hover:bg-muted/50">
                 <td className="px-4 py-2 font-medium">{(c as CreditSale & { client?: { name: string } }).client?.name || '-'}</td>
-                <td className="px-4 py-2 text-right">R$ {c.total_amount.toFixed(2)}</td>
-                <td className="px-4 py-2 text-right text-success">R$ {c.paid_amount.toFixed(2)}</td>
-                <td className="px-4 py-2 text-right text-destructive font-medium">R$ {c.remaining_amount.toFixed(2)}</td>
+                <td className="px-4 py-2 text-right">R$ {(Number(c.total_amount) || 0).toFixed(2)}</td>
+                <td className="px-4 py-2 text-right text-success">R$ {(Number(c.paid_amount) || 0).toFixed(2)}</td>
+                <td className="px-4 py-2 text-right text-destructive font-medium">R$ {(Number(c.remaining_amount) || 0).toFixed(2)}</td>
                 <td className="px-4 py-2 text-muted-foreground">{new Date(c.due_date).toLocaleDateString('pt-BR')}</td>
                 <td className="px-4 py-2 text-center">{c.status === 'pago' ? <Badge className="badge-active">Pago</Badge> : <Badge variant="destructive">Aberto</Badge>}</td>
                 <td className="px-4 py-2">{c.status !== 'pago' && <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setSelected(c); setPayAmount(c.installment_amount); }}><DollarSign className="w-3 h-3" />Pagar</Button>}</td>
@@ -58,7 +58,7 @@ export default function CrediarioPage() {
           <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-sm">
             <DialogHeader><DialogTitle>Registrar Pagamento</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">Restante: <strong className="text-destructive">R$ {selected.remaining_amount.toFixed(2)}</strong></p>
+              <p className="text-sm text-muted-foreground">Restante: <strong className="text-destructive">R$ {(Number(selected.remaining_amount) || 0).toFixed(2)}</strong></p>
               <div className="space-y-1"><Label>Valor do Pagamento (R$)</Label><Input type="number" step="0.01" value={payAmount} onChange={e => setPayAmount(Number(e.target.value))} /></div>
             </div>
             <div className="flex justify-end gap-2 mt-2"><Button variant="outline" onClick={() => setSelected(null)}>Cancelar</Button><Button onClick={pay} disabled={loading}>{loading ? 'Processando...' : 'Confirmar'}</Button></div>

@@ -27,11 +27,11 @@ export default function RelatoriosPage() {
     if (type === 'vendas') {
       const { data } = await supabase.from('sales').select('sale_number, total, payment_method, status, created_at, profiles!sales_seller_id_fkey(full_name)').gte('created_at', start).lte('created_at', end).order('created_at', { ascending: false });
       return { headers: ['Nº Venda', 'Valor (R$)', 'Pagamento', 'Vendedor', 'Data', 'Status'], rows: // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (data || []).map((s: any) => [s.sale_number, s.total.toFixed(2), s.payment_method, s.profiles?.full_name || '-', new Date(s.created_at).toLocaleDateString('pt-BR'), s.status]) };
+      (data || []).map((s: any) => [s.sale_number, (Number(s.total) || 0).toFixed(2), s.payment_method, s.profiles?.full_name || '-', new Date(s.created_at).toLocaleDateString('pt-BR'), s.status]) };
     }
     if (type === 'estoque') {
       const { data } = await supabase.from('products').select('name, category, stock_quantity, min_stock, price').eq('is_active', true).order('name');
-      return { headers: ['Produto', 'Categoria', 'Estoque', 'Mínimo', 'Preço (R$)'], rows: (data || []).map((p: { name: string; category: string; stock_quantity: number; min_stock: number; price: number }) => [p.name, p.category, p.stock_quantity, p.min_stock, p.price.toFixed(2)]) };
+      return { headers: ['Produto', 'Categoria', 'Estoque', 'Mínimo', 'Preço (R$)'], rows: (data || []).map((p: { name: string; category: string; stock_quantity: number; min_stock: number; price: number }) => [p.name, p.category, p.stock_quantity, p.min_stock, (Number(p.price) || 0).toFixed(2)]) };
     }
     if (type === 'validade') {
       const future = new Date(Date.now() + 90 * 86400000).toISOString();
@@ -41,7 +41,7 @@ export default function RelatoriosPage() {
     }
     if (type === 'crediario') {
       const { data } = await supabase.from('credit_sales').select('*, client:clients(name)').eq('status', 'aberto').order('due_date');
-      return { headers: ['Cliente', 'Parcela', 'Vencimento', 'Valor (R$)', 'Status'], rows: (data || []).map((c: any) => [c.client?.name || '-', c.installments, new Date(c.due_date).toLocaleDateString('pt-BR'), c.installment_amount?.toFixed(2) || '0.00', c.status]) };
+      return { headers: ['Cliente', 'Parcela', 'Vencimento', 'Valor (R$)', 'Status'], rows: (data || []).map((c: any) => [c.client?.name || '-', c.installments, new Date(c.due_date).toLocaleDateString('pt-BR'), (Number(c.installment_amount) || 0).toFixed(2) || '0.00', c.status]) };
     }
     if (type === 'comissoes') {
       const { data } = await supabase.from('sales').select('total, profiles!sales_seller_id_fkey(full_name, commission_percent)').gte('created_at', start).lte('created_at', end).eq('status', 'concluida');
@@ -53,7 +53,7 @@ export default function RelatoriosPage() {
         map[name].sales += s.total;
         map[name].commission += s.total * (s.profiles?.commission_percent || 0) / 100;
       });
-      return { headers: ['Vendedor', 'Total Vendas (R$)', 'Comissão (R$)'], rows: Object.values(map).map(d => [d.name, d.sales.toFixed(2), d.commission.toFixed(2)]) };
+      return { headers: ['Vendedor', 'Total Vendas (R$)', 'Comissão (R$)'], rows: Object.values(map).map(d => [d.name, (Number(d.sales) || 0).toFixed(2), (Number(d.commission) || 0).toFixed(2)]) };
     }
     return { headers: [], rows: [] };
   };

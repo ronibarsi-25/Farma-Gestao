@@ -182,11 +182,11 @@ export default function CupomFiscal({
                 <div key={idx} className="section" style={{ marginBottom: 3 }}>
                   <div className="row">
                     <span className="row-left">{String(idx + 1).padStart(2, '0')} {item.name}</span>
-                    <span className="row-right bold">R${item.total.toFixed(2)}</span>
+                    <span className="row-right bold">R${(Number(item.total) || 0).toFixed(2)}</span>
                   </div>
                   <div style={{ paddingLeft: 14, color: '#333', fontSize: 10 }}>
-                    {item.quantity}x R${item.unit_price.toFixed(2)}
-                    {item.discount > 0 && ` (-R${item.discount.toFixed(2)})`}
+                    {item.quantity}x R${(Number(item.unit_price) || 0).toFixed(2)}
+                    {item.discount > 0 && ` (-R${(Number(item.discount) || 0).toFixed(2)})`}
                   </div>
                 </div>
               ))}
@@ -195,9 +195,9 @@ export default function CupomFiscal({
 
             {/* Totais */}
             <div className="section" style={{ fontSize: 11 }}>
-              <div className="row"><span>Subtotal</span><span>R$ {subtotal.toFixed(2)}</span></div>
-              {discount > 0 && <div className="row"><span>Desconto</span><span>- R$ {discount.toFixed(2)}</span></div>}
-              <div className="row total-row" style={{ fontSize: 13 }}><span>TOTAL</span><span>R$ {total.toFixed(2)}</span></div>
+              <div className="row"><span>Subtotal</span><span>R$ {(Number(subtotal) || 0).toFixed(2)}</span></div>
+              {discount > 0 && <div className="row"><span>Desconto</span><span>- R$ {(Number(discount) || 0).toFixed(2)}</span></div>}
+              <div className="row total-row" style={{ fontSize: 13 }}><span>TOTAL</span><span>R$ {(Number(total) || 0).toFixed(2)}</span></div>
             </div>
             <div className="divider" />
 
@@ -207,12 +207,12 @@ export default function CupomFiscal({
               {splits.map((s, idx) => (
                 <div key={idx} className="row">
                   <span>{PAYMENT_LABELS[s.method] ?? s.method}{s.method === 'cartao_credito' && s.installments > 1 ? ` ${s.installments}x` : ''}</span>
-                  <span>R$ {s.amount.toFixed(2)}</span>
+                  <span>R$ {(Number(s.amount) || 0).toFixed(2)}</span>
                 </div>
               ))}
               {change > 0 && (
                 <div className="row bold" style={{ marginTop: 3 }}>
-                  <span>TROCO</span><span>R$ {change.toFixed(2)}</span>
+                  <span>TROCO</span><span>R$ {(Number(change) || 0).toFixed(2)}</span>
                 </div>
               )}
             </div>

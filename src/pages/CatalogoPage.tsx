@@ -51,7 +51,7 @@ export default function CatalogoPage() {
                   <Badge variant="outline" className="text-xs mt-1 capitalize">{p.category}</Badge>
                 </div>
                 <div className="mt-3">
-                  <p className="text-lg font-bold text-primary">R$ {p.price.toFixed(2)}</p>
+                  <p className="text-lg font-bold text-primary">R$ {(Number(p.price) || 0).toFixed(2)}</p>
                   <Button size="sm" className="w-full mt-2 h-8 text-xs gap-1" onClick={() => addCart(p.id)}>
                     <ShoppingCart className="w-3 h-3" />
                     {cart[p.id] ? `+1 (${cart[p.id]})` : 'Adicionar'}

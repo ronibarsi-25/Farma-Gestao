@@ -155,7 +155,7 @@ export default function PortalDrogariaPage() {
                         <tr key={o.id} className="border-t hover:bg-muted/50">
                           <td className="px-4 py-2 font-medium">{o.supplier_name || '—'}</td>
                           <td className="px-4 py-2 text-right tabular-nums">
-                            {o.total_amount != null ? `R$ ${o.total_amount.toFixed(2)}` : '—'}
+                            {o.total_amount != null ? `R$ ${(Number(o.total_amount) || 0).toFixed(2)}` : '—'}
                           </td>
                           <td className="px-4 py-2 text-center">
                             <Badge variant="outline" className="text-xs">{STATUS_LABEL[o.status] || o.status}</Badge>

@@ -123,7 +123,7 @@ export default function FarmaciaPopularPage() {
             <p className="text-xs text-muted-foreground mt-1">Reembolsados</p>
           </CardContent></Card>
           <Card className="h-full"><CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold tabular-nums text-primary">R$ {totals.subsidio.toFixed(2)}</p>
+            <p className="text-2xl font-bold tabular-nums text-primary">R$ {(Number(totals.subsidio) || 0).toFixed(2)}</p>
             <p className="text-xs text-muted-foreground mt-1">Total Subsídios</p>
           </CardContent></Card>
         </div>
@@ -267,7 +267,7 @@ export default function FarmaciaPopularPage() {
                           <td className="px-4 py-2 font-mono text-xs tabular-nums">{s.patient_cpf}</td>
                           <td className="px-4 py-2">{(s.sale as any)?.sale_number || '—'}</td>
                           <td className="px-4 py-2 text-right tabular-nums text-success font-medium">
-                            R$ {s.subsidy_amount.toFixed(2)}
+                            R$ {(Number(s.subsidy_amount) || 0).toFixed(2)}
                           </td>
                           <td className="px-4 py-2 text-center">
                             <Badge className={

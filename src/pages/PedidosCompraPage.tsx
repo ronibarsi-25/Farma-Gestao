@@ -64,7 +64,7 @@ export default function PedidosCompraPage() {
               <tr key={o.id} className="border-t hover:bg-muted/50">
                 <td className="px-4 py-2 font-mono text-xs">{o.order_number}</td>
                 <td className="px-4 py-2">{(o as PurchaseOrder & { supplier?: { name: string } }).supplier?.name || '-'}</td>
-                <td className="px-4 py-2 text-right">R$ {o.total.toFixed(2)}</td>
+                <td className="px-4 py-2 text-right">R$ {(Number(o.total) || 0).toFixed(2)}</td>
                 <td className="px-4 py-2 text-xs text-muted-foreground">{new Date(o.ordered_at).toLocaleDateString('pt-BR')}</td>
                 <td className="px-4 py-2 text-center">{statusBadge(o.status)}</td>
                 <td className="px-4 py-2">{o.status === 'pendente' && <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => receive(o)}><CheckCircle className="w-3 h-3" />Receber</Button>}</td>

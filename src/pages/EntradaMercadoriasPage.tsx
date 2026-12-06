@@ -1253,8 +1253,8 @@ function EntryDetailDialog({ entry, onClose, onCancel }: { entry: StockEntry; on
                         <td className="px-3 py-1.5 whitespace-nowrap">{(it.product as unknown as { name: string })?.name || it.product_name}</td>
                         <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{it.barcode || '—'}</td>
                         <td className="px-3 py-1.5 text-right whitespace-nowrap">{Number(it.quantity).toLocaleString('pt-BR')}</td>
-                        <td className="px-3 py-1.5 text-right whitespace-nowrap">R$ {Number(it.unit_cost).toFixed(2)}</td>
-                        <td className="px-3 py-1.5 text-right font-medium whitespace-nowrap">R$ {Number(it.total).toFixed(2)}</td>
+                        <td className="px-3 py-1.5 text-right whitespace-nowrap">R$ {(Number(it.unit_cost) || 0).toFixed(2)}</td>
+                        <td className="px-3 py-1.5 text-right font-medium whitespace-nowrap">R$ {(Number(it.total) || 0).toFixed(2)}</td>
                         <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{it.batch_number || '—'}</td>
                         <td className="px-3 py-1.5 text-muted-foreground whitespace-nowrap">{it.expiry_date ? new Date(it.expiry_date).toLocaleDateString('pt-BR') : '—'}</td>
                       </tr>

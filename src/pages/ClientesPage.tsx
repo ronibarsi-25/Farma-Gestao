@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -62,6 +64,27 @@ const EMPTY_FORM = {
 
 type FormState = typeof EMPTY_FORM;
 
+interface ClientAddress {
+  id: string;
+  client_id: string;
+  label: string | null;
+  street: string;
+  number: string | null;
+  complement: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  zip_code: string | null;
+  is_default: boolean | null;
+}
+
+const EMPTY_ADDR = {
+  label: 'Casa', street: '', number: '', complement: '',
+  neighborhood: '', city: '', state: '', zip_code: '', is_default: false,
+};
+
+type AddrFormState = typeof EMPTY_ADDR;
+
 const PAGE_SIZE = 50;
 
 export default function ClientesPage() {
@@ -81,6 +104,15 @@ export default function ClientesPage() {
   // exclusão
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
 
+  // endereços
+  const [addrClient, setAddrClient] = useState<Client | null>(null);
+  const [addrOpen, setAddrOpen] = useState(false);
+  const [addresses, setAddresses] = useState<ClientAddress[]>([]);
+  const [addrLoading, setAddrLoading] = useState(false);
+  const [addrSaving, setAddrSaving] = useState(false);
+  const [addrEditingId, setAddrEditingId] = useState<string | null>(null);
+  const [addrForm, setAddrForm] = useState<AddrFormState>(EMPTY_ADDR);
+
   // debounce de busca
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -97,29 +129,35 @@ export default function ClientesPage() {
   // ── carregar lista ──────────────────────────────────────────────────────────
   const load = useCallback(async () => {
     setLoadingList(true);
-    const from = page * PAGE_SIZE;
-    const to = from + PAGE_SIZE - 1;
+    try {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
 
-    let q = supabase
-      .from('clients')
-      .select('*', { count: 'exact' })
-      .eq('is_active', true)
-      .order('name')
-      .range(from, to);
+      let q = supabase
+        .from('clients')
+        .select('*', { count: 'exact' })
+        .eq('is_active', true)
+        .order('name')
+        .range(from, to);
 
-    if (debouncedSearch) {
-      const s = debouncedSearch.replace(/\D/g, '');
-      if (s.length >= 3) {
-        q = q.or(`name.ilike.%${debouncedSearch}%,cpf.ilike.%${s}%,phone.ilike.%${s}%`);
-      } else {
-        q = q.ilike('name', `%${debouncedSearch}%`);
+      if (debouncedSearch) {
+        const s = debouncedSearch.replace(/\D/g, '');
+        if (s.length >= 3) {
+          q = q.or(`name.ilike.%${debouncedSearch}%,cpf.ilike.%${s}%,phone.ilike.%${s}%`);
+        } else {
+          q = q.ilike('name', `%${debouncedSearch}%`);
+        }
       }
-    }
 
-    const { data, count } = await q;
-    setClients(data || []);
-    setTotal(count ?? 0);
-    setLoadingList(false);
+      const { data, count } = await q;
+      setClients(data || []);
+      setTotal(count ?? data?.length ?? 0);
+    } catch {
+      setClients([]);
+      setTotal(0);
+    } finally {
+      setLoadingList(false);
+    }
   }, [page, debouncedSearch]);
 
   useEffect(() => { load(); }, [load]);
@@ -222,6 +260,111 @@ export default function ClientesPage() {
     setDeleteTarget(null);
   };
 
+  // ── endereços do cliente ────────────────────────────────────────────────────
+  const formatAddress = (a: ClientAddress) =>
+    [a.street, a.number, a.complement, a.neighborhood, a.city, a.state, a.zip_code]
+      .filter(Boolean).join(', ');
+
+  const loadAddresses = async (clientId: string) => {
+    setAddrLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('client_addresses')
+        .select('*')
+        .eq('client_id', clientId)
+        .order('is_default', { ascending: false })
+        .order('created_at');
+      if (error) toast.error(error.message);
+      setAddresses((data || []) as ClientAddress[]);
+    } catch {
+      setAddresses([]);
+    } finally {
+      setAddrLoading(false);
+    }
+  };
+
+  const resetAddrForm = () => {
+    setAddrEditingId(null);
+    setAddrForm(EMPTY_ADDR);
+  };
+
+  const openAddresses = (c: Client) => {
+    setAddrClient(c);
+    setAddrOpen(true);
+    resetAddrForm();
+    loadAddresses(c.id);
+  };
+
+  const editAddress = (a: ClientAddress) => {
+    setAddrEditingId(a.id);
+    setAddrForm({
+      label: a.label || 'Casa',
+      street: a.street || '',
+      number: a.number || '',
+      complement: a.complement || '',
+      neighborhood: a.neighborhood || '',
+      city: a.city || '',
+      state: a.state || '',
+      zip_code: a.zip_code || '',
+      is_default: !!a.is_default,
+    });
+  };
+
+  const saveAddress = async () => {
+    if (!addrClient) return;
+    if (!addrForm.street.trim()) { toast.error('Informe a rua do endereço'); return; }
+    setAddrSaving(true);
+    try {
+      const payload = {
+        client_id: addrClient.id,
+        label: addrForm.label || 'Casa',
+        street: addrForm.street.trim(),
+        number: addrForm.number.trim() || null,
+        complement: addrForm.complement.trim() || null,
+        neighborhood: addrForm.neighborhood.trim() || null,
+        city: addrForm.city.trim() || null,
+        state: addrForm.state.trim().toUpperCase() || null,
+        zip_code: addrForm.zip_code.replace(/\D/g, '') || null,
+        is_default: addrForm.is_default,
+      };
+      if (addrForm.is_default) {
+        await supabase.from('client_addresses').update({ is_default: false }).eq('client_id', addrClient.id);
+      }
+      if (addrEditingId) {
+        const { error } = await supabase.from('client_addresses').update(payload).eq('id', addrEditingId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('client_addresses').insert(payload);
+        if (error) throw error;
+      }
+      toast.success('Endereço salvo com sucesso');
+      resetAddrForm();
+      await loadAddresses(addrClient.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Erro ao salvar endereço');
+    } finally {
+      setAddrSaving(false);
+    }
+  };
+
+  const removeAddress = async (id: string) => {
+    if (!addrClient) return;
+    const { error } = await supabase.from('client_addresses').delete().eq('id', id);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Endereço removido');
+    if (addrEditingId === id) resetAddrForm();
+    await loadAddresses(addrClient.id);
+  };
+
+  const makeDefaultAddress = async (id: string) => {
+    if (!addrClient) return;
+    await supabase.from('client_addresses').update({ is_default: false }).eq('client_id', addrClient.id);
+    const { error } = await supabase.from('client_addresses').update({ is_default: true }).eq('id', id);
+    if (error) { toast.error(error.message); return; }
+    toast.success('Endereço principal atualizado');
+    await loadAddresses(addrClient.id);
+  };
+
   // ── helpers ─────────────────────────────────────────────────────────────────
   const formatCPF = (v?: string) => {
     if (!v) return '-';
@@ -315,10 +458,16 @@ export default function ClientesPage() {
                         </span>
                       </td>
                       <td className="px-4 py-2 text-right text-green-600 whitespace-nowrap">
-                        R$ {c.cashback_balance.toFixed(2)}
+                        R$ {(Number(c.cashback_balance) || 0).toFixed(2)}
                       </td>
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-1 justify-end">
+                          <Button
+                            variant="ghost" size="icon" className="h-7 w-7"
+                            title="Endereços" onClick={() => openAddresses(c)}
+                          >
+                            <MapPin className="w-3.5 h-3.5" />
+                          </Button>
                           <Button
                             variant="ghost" size="icon" className="h-7 w-7"
                             title="Editar" onClick={() => openEdit(c)}
@@ -506,6 +655,161 @@ export default function ClientesPage() {
                 ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Salvando...</>
                 : (editing ? 'Salvar alterações' : 'Cadastrar cliente')}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Dialog de endereços ─────────────────────────────────────────────── */}
+      <Dialog open={addrOpen} onOpenChange={o => { setAddrOpen(o); if (!o) { setAddrClient(null); resetAddrForm(); } }}>
+        <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-2xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Endereços de {addrClient?.name}</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* lista de endereços */}
+            <div className="space-y-2">
+              {addrLoading && (
+                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Carregando endereços...
+                </p>
+              )}
+              {!addrLoading && addresses.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Nenhum endereço cadastrado. Adicione o primeiro abaixo.
+                </p>
+              )}
+              {!addrLoading && addresses.map(a => (
+                <div
+                  key={a.id}
+                  className={`flex items-start gap-2 rounded-lg border p-2.5 ${a.is_default ? 'border-primary/40 bg-primary/5' : 'border-border'}`}
+                >
+                  <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium flex items-center gap-1.5 flex-wrap">
+                      {a.label || 'Endereço'}
+                      {a.is_default && (
+                        <span className="text-[10px] uppercase tracking-wide text-primary border border-primary/30 rounded px-1">
+                          Principal
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-xs text-muted-foreground text-pretty">{formatAddress(a)}</p>
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {!a.is_default && (
+                      <Button
+                        variant="ghost" size="icon" className="h-7 w-7"
+                        title="Tornar principal" onClick={() => makeDefaultAddress(a.id)}
+                      >
+                        <Star className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost" size="icon" className="h-7 w-7"
+                      title="Editar" onClick={() => editAddress(a)}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"
+                      title="Excluir" onClick={() => removeAddress(a.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* formulário */}
+            <div className="border-t pt-3 space-y-2">
+              <p className="text-sm font-medium">{addrEditingId ? 'Editar endereço' : 'Novo endereço'}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label>Rótulo</Label>
+                  <Select value={addrForm.label} onValueChange={v => setAddrForm(f => ({ ...f, label: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Casa">Casa</SelectItem>
+                      <SelectItem value="Trabalho">Trabalho</SelectItem>
+                      <SelectItem value="Outro">Outro</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>CEP</Label>
+                  <Input
+                    value={addrForm.zip_code}
+                    onChange={e => setAddrForm(f => ({ ...f, zip_code: maskCEP(e.target.value) }))}
+                    placeholder="00000-000"
+                    inputMode="numeric"
+                  />
+                </div>
+                <div className="md:col-span-2 space-y-1">
+                  <Label>Rua / Avenida <span className="text-destructive">*</span></Label>
+                  <Input
+                    value={addrForm.street}
+                    onChange={e => setAddrForm(f => ({ ...f, street: e.target.value }))}
+                    placeholder="Rua Exemplo"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Número</Label>
+                  <Input
+                    value={addrForm.number}
+                    onChange={e => setAddrForm(f => ({ ...f, number: e.target.value }))}
+                    placeholder="123"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Complemento</Label>
+                  <Input
+                    value={addrForm.complement}
+                    onChange={e => setAddrForm(f => ({ ...f, complement: e.target.value }))}
+                    placeholder="Apto, bloco..."
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Bairro</Label>
+                  <Input
+                    value={addrForm.neighborhood}
+                    onChange={e => setAddrForm(f => ({ ...f, neighborhood: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Cidade</Label>
+                  <Input
+                    value={addrForm.city}
+                    onChange={e => setAddrForm(f => ({ ...f, city: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>UF</Label>
+                  <Input
+                    value={addrForm.state}
+                    onChange={e => setAddrForm(f => ({ ...f, state: e.target.value.toUpperCase().slice(0, 2) }))}
+                    maxLength={2}
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm cursor-pointer md:col-span-2">
+                  <Checkbox
+                    checked={addrForm.is_default}
+                    onCheckedChange={v => setAddrForm(f => ({ ...f, is_default: !!v }))}
+                  />
+                  Definir como endereço principal
+                </label>
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                {addrEditingId && (
+                  <Button variant="outline" onClick={resetAddrForm}>Cancelar edição</Button>
+                )}
+                <Button onClick={saveAddress} disabled={addrSaving} className="gap-2">
+                  {addrSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                  {addrEditingId ? 'Salvar endereço' : 'Adicionar endereço'}
+                </Button>
+              </div>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

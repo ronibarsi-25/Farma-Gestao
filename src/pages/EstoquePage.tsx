@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Search, Package, AlertTriangle } from 'lucide-react';
+import { Search, Package, AlertTriangle, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Product } from '@/types';
 
@@ -23,12 +23,20 @@ export default function EstoquePage() {
   const [qty, setQty] = useState(1);
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingList, setLoadingList] = useState(false);
 
   const load = async () => {
-    const q = supabase.from('products').select('*, supplier:suppliers(name)').eq('is_active', true).order('name');
-    if (search) q.or(`name.ilike.%${search}%,barcode.ilike.%${search}%`);
-    const { data } = await q.limit(100);
-    setProducts(data || []);
+    setLoadingList(true);
+    try {
+      const q = supabase.from('products').select('*, supplier:suppliers(name)').eq('is_active', true).order('name');
+      if (search) q.or(`name.ilike.%${search}%,barcode.ilike.%${search}%`);
+      const { data } = await q.limit(100);
+      setProducts(data || []);
+    } catch {
+      setProducts([]);
+    } finally {
+      setLoadingList(false);
+    }
   };
   useEffect(() => { load(); }, [search]);
 
@@ -54,7 +62,8 @@ export default function EstoquePage() {
         <div className="flex items-center justify-between gap-3 flex-wrap"><h1 className="text-xl font-bold flex items-center gap-2"><Package className="w-5 h-5 text-primary" />Controle de Estoque</h1></div>
         <div className="relative max-w-sm"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Buscar produto..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} /></div>
         <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Produto</th><th className="px-4 py-2 text-left whitespace-nowrap">Categoria</th><th className="px-4 py-2 text-right whitespace-nowrap">Estoque</th><th className="px-4 py-2 text-right whitespace-nowrap">Mínimo</th><th className="px-4 py-2 text-left whitespace-nowrap">Validade</th><th className="px-4 py-2 text-left whitespace-nowrap">Fornecedor</th><th className="px-4 py-2 whitespace-nowrap"></th></tr></thead>
-          <tbody>{products.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
+          <tbody>{loadingList && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Carregando...</td></tr>}
+            {!loadingList && products.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
             {products.map(p => (
               <tr key={p.id} className="border-t hover:bg-muted/50">
                 <td className="px-4 py-2 font-medium">{p.name}</td>

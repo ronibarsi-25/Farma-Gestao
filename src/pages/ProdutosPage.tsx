@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Plus, Search, Pencil } from 'lucide-react';
+import { Plus, Search, Pencil, Loader2 } from 'lucide-react';
 import type { Product, Supplier, ProductCategory } from '@/types';
 
 const CATEGORIES: { value: ProductCategory; label: string }[] = [
@@ -28,15 +28,23 @@ export default function ProdutosPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingList, setLoadingList] = useState(false);
   const [form, setForm] = useState({ name: '', barcode: '', category: 'medicamento' as ProductCategory, description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' });
 
   const load = async () => {
-    const q = supabase.from('products').select('*, supplier:suppliers(name)').eq('is_active', true).order('name');
-    if (search) q.or(`name.ilike.%${search}%,barcode.ilike.%${search}%`);
-    const { data } = await q.limit(100);
-    setProducts(data || []);
-    const { data: sup } = await supabase.from('suppliers').select('id,name').eq('is_active', true).order('name');
-    setSuppliers((sup || []) as Supplier[]);
+    setLoadingList(true);
+    try {
+      const q = supabase.from('products').select('*, supplier:suppliers(name)').eq('is_active', true).order('name');
+      if (search) q.or(`name.ilike.%${search}%,barcode.ilike.%${search}%`);
+      const { data } = await q.limit(100);
+      setProducts(data || []);
+      const { data: sup } = await supabase.from('suppliers').select('id,name').eq('is_active', true).order('name');
+      setSuppliers((sup || []) as Supplier[]);
+    } catch {
+      setProducts([]);
+    } finally {
+      setLoadingList(false);
+    }
   };
 
   useEffect(() => { load(); }, [search]);
@@ -70,12 +78,13 @@ export default function ProdutosPage() {
           <Input placeholder="Buscar nome ou código de barras..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Nome</th><th className="px-4 py-2 text-left whitespace-nowrap">Categoria</th><th className="px-4 py-2 text-right whitespace-nowrap">Preço</th><th className="px-4 py-2 text-right whitespace-nowrap">Estoque</th><th className="px-4 py-2 text-left whitespace-nowrap">Validade</th><th className="px-4 py-2 text-left whitespace-nowrap">Flags</th><th className="px-4 py-2 whitespace-nowrap"></th></tr></thead>
-          <tbody>{products.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
+          <tbody>{loadingList && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Carregando...</td></tr>}
+            {!loadingList && products.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
             {products.map(p => (
               <tr key={p.id} className="border-t hover:bg-muted/50">
                 <td className="px-4 py-2 font-medium">{p.name}</td>
                 <td className="px-4 py-2 text-muted-foreground capitalize">{p.category}</td>
-                <td className="px-4 py-2 text-right">R$ {p.price.toFixed(2)}</td>
+                <td className="px-4 py-2 text-right">R$ {(Number(p.price) || 0).toFixed(2)}</td>
                 <td className="px-4 py-2 text-right"><span className={p.stock_quantity <= p.min_stock ? 'text-warning font-medium' : ''}>{p.stock_quantity}</span></td>
                 <td className="px-4 py-2 text-muted-foreground text-xs">{p.expiry_date ? new Date(p.expiry_date).toLocaleDateString('pt-BR') : '-'}</td>
                 <td className="px-4 py-2"><div className="flex gap-1 flex-wrap">{p.is_controlled && <span className="badge-controlled">Ctrl</span>}{p.is_thermolabile && <span className="badge-low-stock">Termo</span>}{p.requires_prescription && <span className="badge-pending">Rx</span>}</div></td>

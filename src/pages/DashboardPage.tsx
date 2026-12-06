@@ -190,7 +190,7 @@ export default function DashboardPage() {
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="day" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} width={55} tickFormatter={v => `R$${v}`} />
-                    <Tooltip formatter={(v: number) => [`R$ ${v.toFixed(2)}`, 'Vendas']} />
+                    <Tooltip formatter={(v: number) => [`R$ ${(Number(v) || 0).toFixed(2)}`, 'Vendas']} />
                     <Bar dataKey="total" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -210,7 +210,7 @@ export default function DashboardPage() {
               <div className="w-full min-w-0 overflow-hidden h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={categoryChart} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                    <Pie data={categoryChart} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label={({ name, percent }) => `${name} ${(Number(percent * 100) || 0).toFixed(0)}%`}>
                       {categoryChart.map((_, idx) => (
                         <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
                       ))}

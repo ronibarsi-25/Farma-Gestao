@@ -475,7 +475,7 @@ export default function PreVendasPage() {
                       </td>
                       <td className="px-4 py-2 text-center text-xs">{totalItems(ps)}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-xs font-medium">
-                        R$ {totalValue(ps).toFixed(2)}
+                        R$ {(Number(totalValue(ps)) || 0).toFixed(2)}
                       </td>
                       <td className="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap">
                         {format(new Date(ps.created_at), 'dd/MM/yy HH:mm', { locale: ptBR })}
@@ -603,7 +603,7 @@ export default function PreVendasPage() {
                           className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex justify-between items-center gap-2"
                           onMouseDown={e => { e.preventDefault(); addItem(p); }}>
                           <span className="font-medium truncate">{p.name}</span>
-                          <span className="text-xs text-muted-foreground shrink-0">R$ {Number(p.price).toFixed(2)}</span>
+                          <span className="text-xs text-muted-foreground shrink-0">R$ {(Number(p.price) || 0).toFixed(2)}</span>
                         </button>
                       ))}
                     </div>
@@ -616,14 +616,14 @@ export default function PreVendasPage() {
                 <div className="border rounded-md overflow-hidden">
                   <div className="bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground flex justify-between">
                     <span>{formItems.length} produto{formItems.length !== 1 ? 's' : ''}</span>
-                    <span>Total: R$ {formTotal.toFixed(2)}</span>
+                    <span>Total: R$ {(Number(formTotal) || 0).toFixed(2)}</span>
                   </div>
                   <div className="divide-y max-h-52 overflow-y-auto">
                     {formItems.map(item => (
                       <div key={item.product_id} className="px-3 py-2 flex items-center gap-3">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">{item.product?.name}</p>
-                          <p className="text-xs text-muted-foreground">R$ {item.unit_price.toFixed(2)} / un</p>
+                          <p className="text-xs text-muted-foreground">R$ {(Number(item.unit_price) || 0).toFixed(2)} / un</p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <Button variant="ghost" size="icon" className="h-6 w-6"
@@ -637,7 +637,7 @@ export default function PreVendasPage() {
                           </Button>
                         </div>
                         <span className="text-sm font-medium tabular-nums w-16 text-right shrink-0">
-                          R$ {item.total.toFixed(2)}
+                          R$ {(Number(item.total) || 0).toFixed(2)}
                         </span>
                         <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive shrink-0"
                           onClick={() => removeItem(item.product_id)}>
@@ -807,7 +807,7 @@ export default function PreVendasPage() {
               {formItems.length > 0 && (
                 <div className="flex justify-between text-sm font-semibold bg-muted/40 rounded-md px-3 py-2">
                   <span>Total da pré-venda</span>
-                  <span>R$ {formTotal.toFixed(2)}</span>
+                  <span>R$ {(Number(formTotal) || 0).toFixed(2)}</span>
                 </div>
               )}
             </div>

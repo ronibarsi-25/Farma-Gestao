@@ -43,16 +43,16 @@ export default function ComissoesPage() {
         <h1 className="text-xl font-bold flex items-center gap-2"><DollarSign className="w-5 h-5 text-primary" />Comissões</h1>
         <div className="max-w-xs space-y-1"><Label>Período</Label><Select value={month} onValueChange={setMonth}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select></div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="md:col-span-1"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total a Pagar</p><p className="text-2xl font-bold text-primary mt-1">R$ {total.toFixed(2)}</p></CardContent></Card>
+          <Card className="md:col-span-1"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total a Pagar</p><p className="text-2xl font-bold text-primary mt-1">R$ {(Number(total) || 0).toFixed(2)}</p></CardContent></Card>
         </div>
         {data.length > 0 && (
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Comissões por Vendedor</CardTitle></CardHeader>
-            <CardContent><div className="w-full min-w-0 overflow-hidden h-48"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}><CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" /><XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={v => `R$${v}`} /><YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={100} /><Tooltip formatter={(v: number) => [`R$ ${v.toFixed(2)}`]} /><Bar dataKey="commission" fill="hsl(var(--chart-1))" name="Comissão" /></BarChart></ResponsiveContainer></div></CardContent>
+            <CardContent><div className="w-full min-w-0 overflow-hidden h-48"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}><CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" /><XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={v => `R$${v}`} /><YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={100} /><Tooltip formatter={(v: number) => [`R$ ${(Number(v) || 0).toFixed(2)}`]} /><Bar dataKey="commission" fill="hsl(var(--chart-1))" name="Comissão" /></BarChart></ResponsiveContainer></div></CardContent>
           </Card>
         )}
         <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Vendedor</th><th className="px-4 py-2 text-right whitespace-nowrap">Total Vendas</th><th className="px-4 py-2 text-right whitespace-nowrap">Comissão</th></tr></thead>
           <tbody>{data.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">Nenhuma comissão no período</td></tr>}
-            {data.map(d => <tr key={d.name} className="border-t hover:bg-muted/50"><td className="px-4 py-2 font-medium">{d.name}</td><td className="px-4 py-2 text-right">R$ {d.sales.toFixed(2)}</td><td className="px-4 py-2 text-right font-bold text-success">R$ {d.commission.toFixed(2)}</td></tr>)}
+            {data.map(d => <tr key={d.name} className="border-t hover:bg-muted/50"><td className="px-4 py-2 font-medium">{d.name}</td><td className="px-4 py-2 text-right">R$ {(Number(d.sales) || 0).toFixed(2)}</td><td className="px-4 py-2 text-right font-bold text-success">R$ {(Number(d.commission) || 0).toFixed(2)}</td></tr>)}
           </tbody></table></div></CardContent></Card>
       </div>
     </MainLayout>

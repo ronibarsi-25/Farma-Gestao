@@ -146,7 +146,7 @@ export default function ContasPagarPage() {
 
   const openFluxo = () => { loadFluxo(); setShowFluxo(true); };
 
-  const formatCurrency = (v: number) => `R$ ${v.toFixed(2)}`;
+  const formatCurrency = (v: number) => `R$ ${(Number(v) || 0).toFixed(2)}`;
 
   return (
     <MainLayout>
@@ -244,7 +244,7 @@ export default function ContasPagarPage() {
                         <td className="px-4 py-2">
                           {r.status !== 'paid' && (
                             <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs"
-                              onClick={() => { setSelected(r); setPayAmount((saldo).toFixed(2)); }}>
+                              onClick={() => { setSelected(r); setPayAmount((Number(saldo) || 0).toFixed(2)); }}>
                               <DollarSign className="w-3 h-3" />Pagar
                             </Button>
                           )}

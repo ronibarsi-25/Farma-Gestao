@@ -102,7 +102,7 @@ export default function PDVPage() {
   const [clientAddresses, setClientAddresses] = useState<ClientAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   const [showNewAddress, setShowNewAddress] = useState(false);
-  const [newAddr, setNewAddr] = useState({ street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zip_code: '' });
+  const [newAddr, setNewAddr] = useState({ label: 'Casa', street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zip_code: '' });
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Cupom fiscal modal
@@ -228,14 +228,14 @@ export default function PDVPage() {
     if (!client || !newAddr.street.trim()) { toast.error('Informe ao menos a rua'); return; }
     const { data, error } = await supabase.from('client_addresses').insert({
       client_id: client.id,
-      label: 'Novo endereço',
       ...newAddr,
+      label: newAddr.label || 'Casa',
       is_default: clientAddresses.length === 0,
     }).select().maybeSingle();
     if (error) { toast.error('Erro ao salvar endereço'); return; }
     toast.success('Endereço salvo!');
     setShowNewAddress(false);
-    setNewAddr({ street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zip_code: '' });
+    setNewAddr({ label: 'Casa', street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zip_code: '' });
     if (data) {
       const addr = data as ClientAddress;
       setClientAddresses(prev => [...prev, addr]);
@@ -311,7 +311,7 @@ export default function PDVPage() {
     if (hasCrediario && !client) { toast.error('Crediário requer cliente identificado'); return; }
     if (teleentrega && !deliveryAddress.trim()) { toast.error('Informe o endereço de entrega'); return; }
     if (Math.round(remaining * 100) !== 0 && splits.length > 1) {
-      toast.error(`Ainda faltam R$ ${remaining.toFixed(2)} a serem cobertos pelos pagamentos`); return;
+      toast.error(`Ainda faltam R$ ${(Number(remaining) || 0).toFixed(2)} a serem cobertos pelos pagamentos`); return;
     }
     setProcessing(true);
     try {
@@ -451,7 +451,7 @@ export default function PDVPage() {
       setPrescriptionId(''); setTeleentrega(false); setDeliveryAddress('');
       setClientAddresses([]); setSelectedAddressId(''); setShowNewAddress(false);
       setSplits([{ method: 'dinheiro', amount: 0, installments: 1 }]);
-      toast.success(`Venda ${saleData!.sale_number} finalizada!${changeAmt > 0 ? ` Troco: R$ ${changeAmt.toFixed(2)}` : ''}`);
+      toast.success(`Venda ${saleData!.sale_number} finalizada!${changeAmt > 0 ? ` Troco: R$ ${(Number(changeAmt) || 0).toFixed(2)}` : ''}`);
     } catch (e: unknown) {
       toast.error(`Erro ao finalizar: ${(e as Error).message}`);
     } finally {
@@ -544,7 +544,7 @@ export default function PDVPage() {
                           </div>
                           <span className="text-xs text-muted-foreground">Estoque: {p.stock_quantity}</span>
                         </div>
-                        <span className="font-bold text-primary ml-3 shrink-0">R$ {p.price.toFixed(2)}</span>
+                        <span className="font-bold text-primary ml-3 shrink-0">R$ {(Number(p.price) || 0).toFixed(2)}</span>
                       </button>
                     ))}
                   </div>
@@ -589,13 +589,13 @@ export default function PDVPage() {
                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => updateQty(item.product.id, 1)}><Plus className="w-3 h-3" /></Button>
                               </div>
                             </td>
-                            <td className="px-3 py-2 text-right tabular-nums">R$ {item.unit_price.toFixed(2)}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">R$ {(Number(item.unit_price) || 0).toFixed(2)}</td>
                             <td className="px-3 py-2">
                               <Input type="number" min={0} value={item.discount}
                                 onChange={e => updateItemDiscount(item.product.id, Number(e.target.value))}
                                 className="h-7 w-20 text-xs text-right ml-auto" />
                             </td>
-                            <td className="px-3 py-2 text-right font-medium tabular-nums">R$ {item.total.toFixed(2)}</td>
+                            <td className="px-3 py-2 text-right font-medium tabular-nums">R$ {(Number(item.total) || 0).toFixed(2)}</td>
                             <td className="px-2 py-2">
                               <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => removeFromCart(item.product.id)}>
                                 <Trash2 className="w-3 h-3" />
@@ -629,7 +629,7 @@ export default function PDVPage() {
                       </Button>
                     </div>
                     <div className="text-muted-foreground mt-0.5 space-y-0.5">
-                      <div>Pontos: <strong>{client.points}</strong> · Cashback: <strong>R$ {client.cashback_balance.toFixed(2)}</strong></div>
+                      <div>Pontos: <strong>{client.points}</strong> · Cashback: <strong>R$ {(Number(client.cashback_balance) || 0).toFixed(2)}</strong></div>
                     </div>
                   </div>
                 ) : (
@@ -678,7 +678,7 @@ export default function PDVPage() {
                 </div>
                 {client && client.cashback_balance > 0 && (
                   <div className="space-y-1">
-                    <Label className="text-xs">Usar Cashback (disponível: R$ {client.cashback_balance.toFixed(2)})</Label>
+                    <Label className="text-xs">Usar Cashback (disponível: R$ {(Number(client.cashback_balance) || 0).toFixed(2)})</Label>
                     <Input type="number" min={0} max={client.cashback_balance} className="h-8 text-xs" value={cashbackUse}
                       onChange={e => setCashbackUse(Math.min(Number(e.target.value), client!.cashback_balance))} />
                   </div>
@@ -736,7 +736,7 @@ export default function PDVPage() {
                       )}
                     </div>
                     {s.method === 'dinheiro' && s.amount > totalToPay && (
-                      <p className="text-success font-medium">Troco: R$ {(s.amount - totalToPay).toFixed(2)}</p>
+                      <p className="text-success font-medium">Troco: R$ {(Number(s.amount - totalToPay) || 0).toFixed(2)}</p>
                     )}
                   </div>
                 ))}
@@ -752,7 +752,7 @@ export default function PDVPage() {
                     </div>
                     {client && (
                       <p className="text-muted-foreground">
-                        {crediarioInstallments}x de R$ {(((splits.find(s => s.method === 'crediario')?.amount || totalToPay) / crediarioInstallments)).toFixed(2)}
+                        {crediarioInstallments}x de R$ {(Number((splits.find(s => s.method === 'crediario')?.amount || totalToPay) / crediarioInstallments) || 0).toFixed(2)}
                       </p>
                     )}
                   </div>
@@ -778,7 +778,7 @@ export default function PDVPage() {
                 )}
 
                 {splits.length > 1 && remaining > 0 && (
-                  <p className="text-xs text-warning font-medium">⚠ Faltam R$ {remaining.toFixed(2)} a cobrir</p>
+                  <p className="text-xs text-warning font-medium">⚠ Faltam R$ {(Number(remaining) || 0).toFixed(2)} a cobrir</p>
                 )}
               </CardContent>
             </Card>
@@ -793,6 +793,7 @@ export default function PDVPage() {
                   <Checkbox id="teleentrega" checked={teleentrega} onCheckedChange={v => {
                     setTeleentrega(!!v);
                     if (!v) { setShowNewAddress(false); setDeliveryAddress(''); setSelectedAddressId(''); }
+                    else if (client) { loadClientAddresses(client.id); }
                   }} className="ml-auto" />
                 </div>
 
@@ -863,6 +864,16 @@ export default function PDVPage() {
                     </p>
                     <div className="grid grid-cols-2 gap-1.5">
                       <div className="col-span-2">
+                        <Select value={newAddr.label} onValueChange={v => setNewAddr(p => ({ ...p, label: v }))}>
+                          <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Casa">Casa</SelectItem>
+                            <SelectItem value="Trabalho">Trabalho</SelectItem>
+                            <SelectItem value="Outro">Outro</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="col-span-2">
                         <Input
                           placeholder="Rua / Av. *"
                           className="h-7 text-xs"
@@ -922,26 +933,26 @@ export default function PDVPage() {
             <Card>
               <CardContent className="p-3 space-y-1.5 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span><span className="tabular-nums">R$ {subtotal.toFixed(2)}</span>
+                  <span>Subtotal</span><span className="tabular-nums">R$ {(Number(subtotal) || 0).toFixed(2)}</span>
                 </div>
                 {totalDiscount > 0 && (
                   <div className="flex justify-between text-success">
-                    <span>Desconto</span><span className="tabular-nums">- R$ {totalDiscount.toFixed(2)}</span>
+                    <span>Desconto</span><span className="tabular-nums">- R$ {(Number(totalDiscount) || 0).toFixed(2)}</span>
                   </div>
                 )}
                 <Separator />
                 <div className="flex justify-between font-bold text-base">
-                  <span>Total</span><span className="tabular-nums text-primary">R$ {totalToPay.toFixed(2)}</span>
+                  <span>Total</span><span className="tabular-nums text-primary">R$ {(Number(totalToPay) || 0).toFixed(2)}</span>
                 </div>
                 {splitTotal > 0 && Math.abs(splitTotal - totalToPay) > 0.01 && (
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Pago</span><span className="tabular-nums">R$ {splitTotal.toFixed(2)}</span>
+                    <span>Pago</span><span className="tabular-nums">R$ {(Number(splitTotal) || 0).toFixed(2)}</span>
                   </div>
                 )}
                 <Button className="w-full mt-2 h-12 text-base"
                   disabled={processing || cart.length === 0}
                   onClick={finalizeSale}>
-                  {processing ? 'Processando...' : `Finalizar Venda · R$ ${totalToPay.toFixed(2)}`}
+                  {processing ? 'Processando...' : `Finalizar Venda · R$ ${(Number(totalToPay) || 0).toFixed(2)}`}
                 </Button>
               </CardContent>
             </Card>

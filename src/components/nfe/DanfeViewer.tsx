@@ -348,11 +348,11 @@ export default function DanfeViewer({ invoiceId, emitterName, emitterCnpj, emitt
                               )}
                             </td>
                             <td className="px-2 py-1 text-center tabular-nums">{item.quantity}</td>
-                            <td className="px-2 py-1 text-right tabular-nums">{Number(item.unit_price).toFixed(2)}</td>
+                            <td className="px-2 py-1 text-right tabular-nums">{(Number(item.unit_price) || 0).toFixed(2)}</td>
                             <td className="px-2 py-1 text-right tabular-nums">
-                              {Number(item.discount) > 0 ? Number(item.discount).toFixed(2) : '—'}
+                              {Number(item.discount) > 0 ? (Number(item.discount) || 0).toFixed(2) : '—'}
                             </td>
-                            <td className="px-2 py-1 text-right tabular-nums font-semibold">{Number(item.total).toFixed(2)}</td>
+                            <td className="px-2 py-1 text-right tabular-nums font-semibold">{(Number(item.total) || 0).toFixed(2)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -375,17 +375,17 @@ export default function DanfeViewer({ invoiceId, emitterName, emitterCnpj, emitt
                   <div className="w-64 p-3 space-y-1">
                     <div className="flex justify-between text-[9px]">
                       <span className="text-muted-foreground">Subtotal:</span>
-                      <span className="tabular-nums">R$ {data.subtotal.toFixed(2)}</span>
+                      <span className="tabular-nums">R$ {(Number(data.subtotal) || 0).toFixed(2)}</span>
                     </div>
                     {data.discount > 0 && (
                       <div className="flex justify-between text-[9px] text-success">
                         <span>Desconto:</span>
-                        <span className="tabular-nums">- R$ {data.discount.toFixed(2)}</span>
+                        <span className="tabular-nums">- R$ {(Number(data.discount) || 0).toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between font-bold text-[11px] border-t border-border pt-1 mt-1">
                       <span>TOTAL:</span>
-                      <span className="tabular-nums">R$ {data.total.toFixed(2)}</span>
+                      <span className="tabular-nums">R$ {(Number(data.total) || 0).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>

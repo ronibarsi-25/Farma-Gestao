@@ -6,7 +6,7 @@
 FarmaGestão - Sistema de Gestão de Farmácia
 
 ### 1.2 Descrição
-Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV), controle de estoque, integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, gestão de pré-vendas, programa de fidelidade e cashback, gestão de fornecedores e funcionários, controle de comissões, aplicativo para entregadores, dashboard analítico, telemedicina, manipulação, abertura/fechamento de caixa, conferência de caixa, crediário e contas a pagar. Acesso protegido por chave serial com suporte a validação online e operação offline até a data de expiração.
+Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso via API e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV) com suporte a tele-entrega e múltiplos endereços por cliente, controle de estoque, integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, gestão de pré-vendas, programa de fidelidade e cashback, gestão de fornecedores e funcionários, controle de comissões, aplicativo para entregadores, exportação de backup de dados em JSON, dashboard analítico, telemedicina, manipulação, abertura/fechamento de caixa, conferência de caixa, crediário e contas a pagar. Acesso protegido por chave serial com validação online e operação offline até a data de expiração.
 
 ## 2. Usuários e Cenários de Uso
 
@@ -16,21 +16,19 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Farmacêuticos responsáveis
 - Vendedores/Atendentes de caixa e balcão
 - Entregadores
-- Clientes finais (catálogo online)
+- Clientes finais
 - Gestores de múltiplas filiais
 
 ### 2.2 Cenários Principais
-- Ativar o sistema pela primeira vez ou renovar licença expirada via chave serial e identificador de hardware
-- Copiar o endereço de acesso local no cabeçalho para abrir o sistema em terminais adicionais da rede (caixa/balcão)
-- Realizar vendas no PDV com múltiplas formas de pagamento e registro de produtos controlados
-- Processar vendas com Farmácia Popular, Epharma e convênios
-- Gerenciar crediário e tele-entrega diretamente no PDV
-- Criar, gerenciar e finalizar pré-vendas (orçamentos) no PDV
-- Controlar estoque, lotes e validade de medicamentos
-- Transmitir movimentações de controlados ao SNGPC
-- Emitir notas fiscais eletrônicas via SEFAZ, tratar rejeições e gerar DANFE em PDF
+- Ativar o sistema pela primeira vez ou renovar licença expirada via chave serial validada pelo serviço de licenças
+- Copiar o endereço de acesso local no cabeçalho para abrir o sistema em terminais adicionais da rede
+- Realizar vendas no PDV com seleção de tele-entrega, vinculando e selecionando entre os múltiplos endereços cadastrados do cliente (Casa, Trabalho, Outro)
+- Cadastrar e gerenciar clientes com múltiplos endereços e identificação de endereço principal
+- Processar vendas com Farmácia Popular, Epharma, convênios e crediário
+- Controlar estoque, lotes e validade de medicamentos, transmitindo movimentações de controlados ao SNGPC
+- Emitir notas fiscais eletrônicas via SEFAZ e gerar DANFE em PDF
 - Abrir e fechar caixa com conferência cega e relatório de diferenças
-- Gerenciar contas a receber (crediário) com emissão de carnê e controle de contas a pagar
+- Exportar backup completo dos dados do sistema em arquivo .json nas configurações
 
 ## 3. Estrutura de Páginas e Funcionalidades
 
@@ -44,7 +42,7 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 ├── PDV/Caixa
 ├── Pré-Vendas
 ├── Cadastros
-│   ├── Clientes
+│   ├── Clientes (com Gestão de Múltiplos Endereços)
 │   ├── Produtos
 │   ├── Fornecedores
 │   ├── Funcionários
@@ -133,6 +131,7 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 │   ├── Exportação de Dados
 │   └── Relatórios Consolidados por Filial
 └── Configurações
+    ├── Backup de Dados (Download .json)
     ├── Integrações
     ├── Notificações
     ├── Contabilidade
@@ -144,11 +143,11 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 ### 3.2 Funcionalidades por Página
 
 #### 3.2.1 Ativação de Licença (Bloqueio Inicial)
-- Bloquear acesso a todas as telas do sistema caso não exista licença válida e ativa no dispositivo
+- Bloquear o acesso às telas do sistema caso não exista licença válida e ativa gravada no dispositivo
 - Exibir título「Ativação do Sistema - FarmaGestão」
 - Exibir identificador único do dispositivo (HWID/Device ID)
-- Campo de entrada para digitação da chave serial no formato `FARM-XXXX-XXXX-XXXX`
-- Botão「Ativar Licença」para submissão e validação online
+- Campo de entrada para inserção da chave serial no formato `FARM-XXXX-XXXX-XXXX`
+- Botão「Ativar Licença」para submissão e validação online no endpoint `https://www.rdinformaticabh.online/api/validar`
 - Exibição de mensagens de retorno (sucesso, chave inválida, licença expirada ou erro de comunicação)
 - Armazenamento local da chave e da data de validade da licença após validação bem-sucedida, liberando o acesso ao sistema
 
@@ -159,148 +158,158 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Botão de cópia rápida da URL para a área de transferência
 
 #### 3.2.3 Login/Registro
-- Login: autenticação de usuários por credenciais
+- Login: autenticação de operadores por credenciais de acesso
 - Registro: criação de conta de novos operadores vinculados à farmácia
 
 #### 3.2.4 Dashboard Principal
-- Exibição de indicadores: vendas diárias, produtos próximos ao vencimento, estoque baixo e crediários em aberto
+- Exibição de indicadores com tratamento defensivo de valores: vendas diárias, produtos próximos ao vencimento, estoque baixo e crediários em aberto
 - Gráficos de vendas, produtos mais vendidos e faturamento por filial
 - Alertas operacionais e previsão de demanda
 
 #### 3.2.5 PDV/Caixa
 - Busca de produtos por código de barras, nome, categoria ou leitura de peso em balança
-- Gerenciamento de itens no carrinho (alteração de quantidade, descontos unitários)
+- Gerenciamento de itens no carrinho com cálculo de totais monetários protegidos contra valores nulos/indefinidos
 - Identificação de cliente por CPF ou código
-- Consulta e resgate de saldo de pontos e cashback
+- Módulo de Tele-entrega:
+  - Opção para marcar venda como tele-entrega
+  - Busca e preenchimento automático dos endereços cadastrados do cliente selecionado
+  - Seletor para escolher entre os múltiplos endereços do cliente (Casa, Trabalho, Outro)
+  - Opção de cadastro rápido inline de novo endereço caso necessário
+- Consulta e resgate de saldo de pontos e cashback com exibição segura de valores numéricos
 - Pagamento com múltiplas formas simultâneas (Dinheiro, Cartão Débito/Crédito, PIX, Crediário, Convênio, Farmácia Popular, Epharma)
-- Cálculo automático de troco
-- Módulo de tele-entrega com seleção de endereços pré-cadastrados ou cadastro rápido inline
+- Cálculo automático de troco e limite de crédito do cliente com validação numérica
 - Emissão de NF-e e impressão de cupom fiscal formatado
 
 #### 3.2.6 Pré-Vendas
-- Listagem de pré-vendas e orçamentos com filtros por status e cliente
+- Listagem de orçamentos e pré-vendas com finalização garantida do estado de carregamento em qualquer cenário de consulta
 - Criação e edição de pré-vendas com adição/remoção de produtos e notas
-- Botão「Finalizar no PDV」que transfere itens diretamente para o carrinho do PDV
+- Botão「Finalizar no PDV」que transfere itens e cliente diretamente para o carrinho do PDV
 - Cancelamento e exclusão de orçamentos pendentes
 
 #### 3.2.7 Cadastros
-- Clientes: cadastro completo com suporte a múltiplos endereços de entrega, histórico e saldos
-- Produtos: dados cadastrais, controle especial (SNGPC), termolábeis, fracionados/peso e programa Farmácia Popular
+- Clientes:
+  - Dados cadastrais completos (nome, CPF, telefone, e-mail, limite de crédito)
+  - Gestão de múltiplos endereços por cliente: inclusão, edição e exclusão de endereços com rótulo (Casa, Trabalho, Outro, etc.) e marcação de endereço principal
+  - Busca por nome, CPF e telefone com tratamento de lista vazia e paginação contínua sem travamento de carregamento
+  - Exibição de saldos devedores e limites com proteção contra valores nulos
+- Produtos:
+  - Cadastro de itens, dados fiscais, controle especial (SNGPC), termolábeis, fracionados e Farmácia Popular
+  - Busca por nome e código de barras com tratamento resiliente de contagem e estado de carregamento
+  - Controle de estoque mínimo e preços de venda com formatação numérica protegida
 - Fornecedores: dados cadastrais e histórico de compras
 - Funcionários: dados pessoais, cargo, percentual de comissão e atribuição de perfil de acesso
 - Filiais: dados cadastrais e vinculação operacional
 
 #### 3.2.8 Vendas
-- Histórico de Vendas: consulta detalhada, filtros por período e operador, e cancelamento com justificativa
+- Histórico de Vendas: consulta detalhada, filtros por período e operador, garantia de término do estado de carregamento e cancelamento com justificativa
 - Crediário: acompanhamento de vendas parceladas e quitação
-- Vendas por Delivery: integração e acompanhamento de pedidos de plataformas externas
+- Vendas por Delivery: integração e acompanhamento de pedidos
 
 #### 3.2.9 Caixa
 - Abertura de Caixa: registro de fundo de troco inicial e operador responsável
-- Fechamento de Caixa: conferência cega por forma de pagamento, cálculo de divergências (sobra/falta) e registro de observações
+- Fechamento de Caixa: conferência cega por forma de pagamento, cálculo de divergências (sobra/falta) com operações numéricas protegidas e registro de observações
 - Conferência de Caixa: relatórios históricos de fechamentos e exportação de dados
 
 #### 3.2.10 Financeiro
 - Contas a Receber (Crediário): listagem de parcelas, identificação de inadimplência, quitação e emissão de carnê em PDF
 - Contas a Pagar: lançamento categorizado, controle de vencimentos e relatório de fluxo de caixa
+- Formatação segura de valores monetários, juros e descontos em todas as listagens financeiras
 
 #### 3.2.11 Estoque
 - Controle de Produtos: entradas, saídas, perdas e transferência entre filiais
 - Controle de Validade: alertas de produtos com vencimento em 30, 60 e 90 dias
+- Listagens e consultas de estoque com encerramento garantido de carregamento em filtros vazios
 - Pedidos de Compra: criação, envio a fornecedores e recebimento integrado ao estoque
-- Controle de Temperatura: registro periódico e alertas para produtos termolábeis
-- Análise Preditiva de Demanda: sugestão de reposição com base no histórico de saídas
+- Controle de Temperatura e Análise Preditiva de Demanda
 
 #### 3.2.12 Integrações de Saúde e Fiscais
-- SNGPC: credenciais, geração e transmissão de XML de entradas e saídas de medicamentos controlados
+- SNGPC: credenciais, geração e transmissão de XML de entradas e saídas de controlados
 - Portal da Drogaria: sincronização de pedidos e importação de XML de notas fiscais de entrada
 - Epharma: consulta de elegibilidade do paciente e processamento de desconto
 - Farmácia Popular: validação de CPF, venda subsidiada e relatórios de reembolso
-- Notas Fiscais (SEFAZ): transmissão de NF-e, tratamento de rejeições com reenvio, histórico de tentativas e geração/impressão de DANFE em PDF
+- Notas Fiscais (SEFAZ): transmissão de NF-e, tratamento de rejeições com reenvio e geração de DANFE em PDF
 
 #### 3.2.13 Módulos Complementares
-- Fidelidade e Cashback: configuração de regras de pontuação/devolução e consulta de extratos
-- Prescrições e Manipulação: registro de receitas, fórmulas magistrais e acompanhamento de produção
+- Fidelidade e Cashback: configuração de regras, extratos e saldos monetários/pontos com formatação numérica protegida
+- Prescrições e Manipulação: registro de receitas, fórmulas magistrais e controle de produção
 - Telemedicina: agendamento de consultas e emissão de prescrição integrada
-- Entregas: atribuição de entregas para entregadores com tela dedicada de status
+- Entregas: atribuição de entregas para entregadores com tela dedicada de status e exibição do endereço de entrega selecionado no PDV
 - Relatórios: relatórios consolidados e exportações em PDF/Excel
-- Configurações: gestão de perfis de acesso (Administrador, Gerente, Vendedor/Caixa, Farmacêutico, Entregador) e integrações do sistema
+
+#### 3.2.14 Configurações
+- Backup de Dados: botão「Baixar Backup (.json)」que exporta todos os dados cadastrais e operacionais do sistema em formato JSON para download local
+- Integrações, Notificações, Balanças Eletrônicas e SEFAZ NF-e
+- Gestão de Perfis de Acesso (Administrador, Gerente, Vendedor/Caixa, Farmacêutico, Entregador)
 
 ## 4. Regras de Negócio e Lógica
 
 ### 4.1 Validação e Ativação de Licença
-- A aplicação verifica no carregamento a presença da chave serial e da data de validade da licença no armazenamento local
-- Se a licença não existir ou a data atual for superior à data de expiração, o acesso ao sistema é bloqueado e a tela de ativação é exibida
-- O sistema obtém o identificador único do hardware (HWID) do dispositivo ou gera um identificador persistente caso não exista
-- A ativação envia a chave serial e o identificador do dispositivo para a API de validação
-- Em caso de validação com sucesso, a chave e a data de validade são salvas localmente e o sistema é desbloqueado
+- Na inicialização, o sistema verifica a presença da chave serial e da data de validade da licença no armazenamento local
+- Sem licença válida ou com data expirada, o sistema bloqueia as telas e apresenta a tela de ativação
+- A ativação envia a chave serial e o identificador do dispositivo para validação no endpoint `https://www.rdinformaticabh.online/api/validar`
+- Com o retorno positivo da validação, os dados são salvos localmente e o sistema é desbloqueado
 - O sistema permite operação offline contínua enquanto a data atual for menor ou igual à data de expiração gravada
 
-### 4.2 Compartilhamento de Acesso para Terminais Locais
-- O cabeçalho exibe permanentemente o badge com a URL de origem da aplicação
-- O clique no botão de cópia transfere o endereço diretamente para a área de transferência, permitindo configuração ágil em outros terminais de caixa e balcão da mesma rede
+### 4.2 Gestão de Endereços e Tele-entrega no PDV
+- Todo cliente pode possuir múltiplos endereços cadastrados, cada um contendo logradouro, número, complemento, bairro, cidade, CEP, rótulo identificador (Casa, Trabalho, Outro) e status de endereço principal
+- Ao selecionar um cliente no PDV e marcar a opção de tele-entrega, o sistema recupera automaticamente todos os endereços vinculados e define o endereço principal como padrão inicial
+- O operador de caixa pode selecionar qualquer um dos outros endereços cadastrados para a entrega do pedido atual
+- O pedido de entrega registrado armazena explicitamente o endereço escolhido para visualização na gestão de entregas e despacho
 
-### 4.3 Controle de Caixa
+### 4.3 Integridade Numérica e Proteção contra Nulos
+- Todas as operações de formatação e exibição de campos numéricos (valores monetários, pontos de fidelidade, cashback, limites de crédito, saldos devedores, quantidades de estoque, troco e descontos) devem possuir tratamento defensivo para valores nulos ou indefinidos, utilizando zero como valor padrão de segurança
+- Cálculos de totais de venda, parcelamento e fechamento de caixa operam exclusivamente com valores numéricos normalizados
+
+### 4.4 Controle de Carregamento e Listagens Resilientes
+- Todas as operações de busca e listagem (Clientes, Produtos, Vendas, Estoque, Pré-Vendas) devem obrigatoriamente finalizar o estado de carregamento tanto em caso de sucesso quanto em falhas ou consultas com retorno vazio
+- As buscas por filtros parciais (nome, CPF, telefone, código de barras) devem recalcular e tratar a contagem de registros corretamente, evitando travamentos de paginação
+
+### 4.5 Exportação de Backup de Dados
+- O módulo de configurações disponibiliza a função de exportação de backup
+- Ao acionar「Baixar Backup (.json)」, o sistema compila os dados do sistema e gera um arquivo .json estruturado disponibilizado para download imediato no navegador do operador
+
+### 4.6 Compartilhamento de Acesso para Terminais Locais
+- O cabeçalho exibe permanentemente o badge「Acesso Terminais (IP)」com a URL local do servidor/aplicação
+- O acionamento da cópia transfere o endereço para a área de transferência para configuração de outros terminais na mesma rede
+
+### 4.7 Controle de Caixa e Vendas Especiais
 - O operador deve obrigatoriamente abrir o caixa antes de realizar vendas no PDV
 - Apenas um caixa pode estar aberto por vez por operador
-- No fechamento, o operador informa os valores apurados fisicamente para cada modalidade de pagamento sem visualização prévia dos totais calculados pelo sistema
-- O sistema calcula e registra as diferenças encontradas entre os valores esperados e informados
-
-### 4.4 Controle de Medicamentos Especiais e SNGPC
-- A inclusão de produtos controlados no PDV exige a vinculação dos dados da receita médica
-- Toda movimentação de entrada ou saída de itens controlados gera registro para transmissão ao SNGPC
-- Produtos com data de validade expirada são bloqueados para venda
-
-### 4.5 Emissão Fiscal e DANFE
-- A finalização de venda autorizada no PDV aciona a transmissão da NF-e para a SEFAZ
-- Notas com retorno de autorização têm o DANFE em PDF gerado e disponibilizado para impressão/download
-- Notas rejeitadas exibem o código e descrição da rejeição, permitindo correção dos dados e reenvio
-
-### 4.6 Crediário e Contas a Receber
-- Vendas no crediário exigem identificação de cliente cadastrado
-- As parcelas geradas são registradas no módulo financeiro com datas de vencimento pré-definidas
-- Parcelas vencidas são sinalizadas como inadimplentes até o registro de quitação
-
-### 4.7 Permissões de Acesso por Perfil
-- Administrador: acesso irrestrito a todas as páginas e configurações
-- Gerente: acesso a vendas, estoque, cadastros, caixa e financeiro
-- Vendedor/Caixa: acesso ao PDV, abertura/fechamento do próprio caixa, pré-vendas e histórico de vendas próprias
-- Farmacêutico: acesso a SNGPC, controle de receitas, manipulação e medicamentos controlados
-- Entregador: acesso exclusivo às rotas e entregas atribuídas
+- No fechamento, o operador informa os valores apurados fisicamente para cada modalidade sem visualização prévia dos totais do sistema
+- A inclusão de produtos controlados exige vinculação de receita médica e gera registros para transmissão ao SNGPC
 
 ## 5. Exceções e Situações de Contorno
 
 | Situação | Tratamento |
 |----------|------------|
-| Dispositivo sem licença ou licença expirada | Bloquear acesso ao sistema e exibir tela de ativação de licença |
-| Chave serial inválida ou não encontrada na API | Exibir mensagem de erro informativa na tela de ativação e manter sistema bloqueado |
-| Falha de conexão durante tentativa de ativação de licença | Exibir aviso de erro de rede e permitir nova tentativa de envio |
-| Falha ao copiar IP dos terminais | Notificar usuário e permitir seleção manual do texto da URL |
-| Tentativa de venda com caixa fechado | Bloquear operação no PDV e redirecionar para a tela de abertura de caixa |
+| Dispositivo sem licença ou licença expirada | Bloquear acesso e exibir tela de ativação de licença |
+| Chave serial inválida na API de validação | Exibir mensagem de erro informativa e manter sistema bloqueado |
+| Falha de conexão ao validar licença | Exibir aviso de erro de rede e permitir nova tentativa de ativação |
+| Cliente selecionado na tele-entrega sem endereço cadastrado | Emitir aviso e permitir cadastro rápido do endereço diretamente no PDV |
+| Cliente com endereço principal alterado | Atualizar a seleção padrão mantendo os demais endereços cadastrados |
+| Busca de clientes ou produtos sem correspondência | Exibir listagem vazia, finalizar estado de carregamento e manter paginação zerada |
+| Valor numérico ausente ou nulo em cálculo ou exibição | Aplicar valor padrão zero e formatar adequadamente sem travar a interface |
+| Falha ao gerar arquivo de backup | Exibir notificação de erro e permitir nova tentativa de exportação |
+| NF-e rejeitada pela SEFAZ | Exibir código do erro, permitir ajuste dos dados e reenvio |
 | Produto controlado sem prescrição associada | Bloquear inclusão do item no carrinho do PDV |
-| Produto vencido selecionado no PDV | Bloquear adição do produto e emitir alerta visual |
-| NF-e rejeitada pela SEFAZ | Exibir código do erro, permitir ajuste dos dados fiscais e botão para reenvio |
-| Falha de comunicação com webservice SNGPC | Gravar registros localmente e permitir retransmissão posterior |
-| Estoque insuficiente para o item vendido | Emitir alerta e bloquear finalização até ajuste |
-| Venda a crediário para cliente não cadastrado | Exigir identificação e cadastro prévio do cliente |
 
 ## 6. Critérios de Aceitação
 
-1. O sistema bloqueia o acesso e exibe a tela de ativação quando executado sem licença ativa no armazenamento local
-2. O usuário visualiza o identificador único do dispositivo (HWID) e insere o serial no formato `FARM-XXXX-XXXX-XXXX`
-3. Ao submeter a chave válida, a API confirma a ativação, os dados de expiração são gravados localmente e o acesso às telas do sistema é liberado
-4. O usuário com licença válida reinicia ou utiliza o sistema offline e mantém o acesso regular enquanto a data atual for inferior à expiração
-5. O cabeçalho superior exibe o badge「Acesso Terminais (IP)」com a URL local e ação de cópia funcionando corretamente
-6. O operador abre o caixa com fundo inicial e realiza venda completa no PDV com múltiplas formas de pagamento
-7. A venda com produtos controlados valida os dados da receita e gera registros para transmissão ao SNGPC
-8. A finalização da venda autorizada transmite a NF-e à SEFAZ e disponibiliza o DANFE em PDF para impressão
-9. O operador fecha o caixa informando a contagem física e o sistema gera o relatório comparativo de conferência com eventuais sobras ou faltas
-10. O usuário cria uma pré-venda, clica em「Finalizar no PDV」e os itens são carregados no carrinho do caixa para pagamento
+1. O sistema bloqueia o acesso e valida a chave serial na API `https://www.rdinformaticabh.online/api/validar`, liberando acesso após confirmação e salvando a validade localmente
+2. O cabeçalho global exibe o badge「Acesso Terminais (IP)」com a URL local e funcionalidade de cópia para a área de transferência
+3. Na tela de Clientes, o usuário cadastra, edita e exclui múltiplos endereços com rótulos (Casa, Trabalho, Outro) e define um endereço principal
+4. Ao selecionar um cliente e marcar tele-entrega no PDV, os endereços do cliente são carregados automaticamente com o principal pré-selecionado, permitindo alternar entre os endereços cadastrados
+5. Todos os campos numéricos e monetários (PDV, Clientes, Produtos, Vendas, Financeiro, Pontos e Cashback) são exibidos corretamente mesmo na ausência de valor cadastrado, sem interrupção de execução
+6. As listagens e buscas de Clientes, Produtos, Vendas e Estoque concluem o estado de carregamento mesmo quando a consulta retornar nenhum resultado
+7. Na tela de Configurações, o usuário clica em「Baixar Backup (.json)」e recebe o arquivo .json estruturado para download
+8. O operador realiza abertura de caixa, venda completa no PDV com múltiplas formas de pagamento e fechamento com conferência cega
+9. A venda com medicamentos controlados valida os dados da receita médica e gera registros para o SNGPC
+10. A finalização da venda autorizada transmite a NF-e à SEFAZ e disponibiliza o DANFE em PDF
 
 ## 7. Funcionalidades Não Implementadas Nesta Versão
 
+- Restauração automatizada de backup diretamente pela interface web
 - Gestão hospitalar e leitos integrados
 - Emissão de NFC-e com SAT Fiscal físico dedicado
 - Reconhecimento facial para autenticação de operadores
 - Sistema de videoconferência nativo para telemedicina
-- Personalização avançada de temas por operador

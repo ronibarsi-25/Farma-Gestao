@@ -54,7 +54,7 @@ export default function FidelidadePage() {
           <CardContent className="p-0">
             <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Cliente</th><th className="px-4 py-2 text-right whitespace-nowrap">Pontos</th><th className="px-4 py-2 text-right whitespace-nowrap">Valor Resgate</th></tr></thead>
               <tbody>{clients.length === 0 && <tr><td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">Nenhum cliente com pontos</td></tr>}
-                {clients.map(c => <tr key={c.id} className="border-t hover:bg-muted/50"><td className="px-4 py-2 font-medium">{c.name}</td><td className="px-4 py-2 text-right font-bold text-warning">{c.points}</td><td className="px-4 py-2 text-right text-success">R$ {((c.points / (rule?.points_per_discount || 100)) * (rule?.discount_value || 5)).toFixed(2)}</td></tr>)}
+                {clients.map(c => <tr key={c.id} className="border-t hover:bg-muted/50"><td className="px-4 py-2 font-medium">{c.name}</td><td className="px-4 py-2 text-right font-bold text-warning">{c.points}</td><td className="px-4 py-2 text-right text-success">R$ {(Number((c.points / (rule?.points_per_discount || 100)) * (rule?.discount_value || 5)) || 0).toFixed(2)}</td></tr>)}
               </tbody>
             </table></div>
           </CardContent>
