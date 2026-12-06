@@ -72,6 +72,14 @@ export interface Profile {
   commission_percent?: number;
   position?: string;
   hire_date?: string;
+  cpf?: string;
+  address?: string;
+  address_number?: string;
+  complement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zip_code?: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;

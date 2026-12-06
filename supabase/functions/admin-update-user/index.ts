@@ -52,7 +52,7 @@ serve(async (req) => {
 
     // --- Criar novo funcionário ---
     if (action === 'inviteUser') {
-      const { email, fullName, role } = body;
+      const { email, fullName, role, profile } = body;
       if (!email || !fullName || !role)
         throw new Error('E-mail, nome completo e cargo são obrigatórios');
 
@@ -72,10 +72,57 @@ serve(async (req) => {
         full_name: fullName,
         role,
         is_active: true,
+        phone: profile?.phone || null,
+        cpf: profile?.cpf || null,
+        position: profile?.position || null,
+        hire_date: profile?.hire_date || null,
+        commission_percent: profile?.commission_percent ?? 0,
+        address: profile?.address || null,
+        address_number: profile?.address_number || null,
+        complement: profile?.complement || null,
+        neighborhood: profile?.neighborhood || null,
+        city: profile?.city || null,
+        state: profile?.state || null,
+        zip_code: profile?.zip_code || null,
       });
       if (profileError) throw profileError;
 
       return json({ success: true, tempPassword, userId: newUser.user.id });
+    }
+
+    // --- Cancelar acesso do funcionário ---
+    if (action === 'deactivateUser') {
+      const { userId } = body;
+      if (!userId) throw new Error('Usuário é obrigatório');
+      if (userId === user.id) throw new Error('Você não pode cancelar o seu próprio acesso');
+
+      const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+        ban_duration: '876000h',
+      });
+      if (banError) throw banError;
+
+      const { error: profileError } = await supabaseAdmin
+        .from('profiles').update({ is_active: false }).eq('id', userId);
+      if (profileError) throw profileError;
+
+      return json({ success: true });
+    }
+
+    // --- Reativar acesso do funcionário ---
+    if (action === 'reactivateUser') {
+      const { userId } = body;
+      if (!userId) throw new Error('Usuário é obrigatório');
+
+      const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+        ban_duration: 'none',
+      });
+      if (banError) throw banError;
+
+      const { error: profileError } = await supabaseAdmin
+        .from('profiles').update({ is_active: true }).eq('id', userId);
+      if (profileError) throw profileError;
+
+      return json({ success: true });
     }
 
     throw new Error('Ação não reconhecida');
