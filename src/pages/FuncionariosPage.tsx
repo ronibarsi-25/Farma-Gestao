@@ -74,6 +74,37 @@ export default function FuncionariosPage() {
       || (e.cpf || '').includes(search);
   });
 
+  // Chama a função de administração exibindo a mensagem real de erro
+  const invokeAdmin = async (body: Record<string, unknown>, fallback: string) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sessão expirada. Saia e faça login novamente.');
+
+    const call = () => supabase.functions.invoke('admin-update-user', { body });
+    let { data, error } = await call();
+
+    // Repetição única em falhas transitórias (ex.: função reiniciando)
+    const status = (error as { context?: Response } | null)?.context?.status ?? 0;
+    if (error && status >= 500) {
+      await new Promise(r => setTimeout(r, 800));
+      ({ data, error } = await call());
+    }
+
+    if (error || data?.error) {
+      let msg = data?.error as string | undefined;
+      if (!msg) {
+        const ctx = (error as { context?: Response } | null)?.context;
+        if (ctx && typeof ctx.json === 'function') {
+          try {
+            const parsed = await ctx.json();
+            if (parsed?.error) msg = String(parsed.error);
+          } catch { /* corpo não-JSON */ }
+        }
+      }
+      throw new Error(msg || fallback);
+    }
+    return data;
+  };
+
   const openEdit = (e: Profile) => {
     setEditing(e);
     setForm({
@@ -101,10 +132,10 @@ export default function FuncionariosPage() {
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('admin-update-user', {
-        body: { action: 'updatePassword', userId: editing.id, newPassword: passwordForm.newPassword },
-      });
-      if (error || data?.error) throw new Error(error?.message || data?.error || 'Erro ao redefinir senha');
+      await invokeAdmin(
+        { action: 'updatePassword', userId: editing.id, newPassword: passwordForm.newPassword },
+        'Erro ao redefinir senha',
+      );
       toast.success('Senha redefinida com sucesso');
       setOpenPassword(false);
     } catch (e) {
@@ -121,29 +152,26 @@ export default function FuncionariosPage() {
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('admin-update-user', {
-        body: {
-          action: 'inviteUser',
-          email: inviteForm.email.trim(),
-          fullName: inviteForm.full_name.trim(),
-          role: inviteForm.role,
-          profile: {
-            phone: inviteForm.phone || null,
-            cpf: inviteForm.cpf || null,
-            position: inviteForm.position || null,
-            hire_date: inviteForm.hire_date || null,
-            commission_percent: Number(inviteForm.commission_percent) || 0,
-            address: inviteForm.address || null,
-            address_number: inviteForm.address_number || null,
-            complement: inviteForm.complement || null,
-            neighborhood: inviteForm.neighborhood || null,
-            city: inviteForm.city || null,
-            state: inviteForm.state || null,
-            zip_code: inviteForm.zip_code || null,
-          },
+      const data = await invokeAdmin({
+        action: 'inviteUser',
+        email: inviteForm.email.trim(),
+        fullName: inviteForm.full_name.trim(),
+        role: inviteForm.role,
+        profile: {
+          phone: inviteForm.phone || null,
+          cpf: inviteForm.cpf || null,
+          position: inviteForm.position || null,
+          hire_date: inviteForm.hire_date || null,
+          commission_percent: Number(inviteForm.commission_percent) || 0,
+          address: inviteForm.address || null,
+          address_number: inviteForm.address_number || null,
+          complement: inviteForm.complement || null,
+          neighborhood: inviteForm.neighborhood || null,
+          city: inviteForm.city || null,
+          state: inviteForm.state || null,
+          zip_code: inviteForm.zip_code || null,
         },
-      });
-      if (error || data?.error) throw new Error(error?.message || data?.error || 'Erro ao criar funcionário');
+      }, 'Erro ao criar funcionário');
       toast.success('Funcionário criado com sucesso!');
       setTempPasswordShown(data.tempPassword);
       load();
@@ -190,10 +218,10 @@ export default function FuncionariosPage() {
     if (!cancelTarget) return;
     setCancelling(true);
     try {
-      const { data, error } = await supabase.functions.invoke('admin-update-user', {
-        body: { action: 'deactivateUser', userId: cancelTarget.id },
-      });
-      if (error || data?.error) throw new Error(error?.message || data?.error || 'Erro ao cancelar acesso');
+      await invokeAdmin(
+        { action: 'deactivateUser', userId: cancelTarget.id },
+        'Erro ao cancelar acesso',
+      );
       toast.success('Acesso cancelado. O funcionário não poderá mais entrar no sistema.');
       setCancelTarget(null);
       load();
@@ -206,10 +234,10 @@ export default function FuncionariosPage() {
 
   const reactivate = async (e: Profile) => {
     try {
-      const { data, error } = await supabase.functions.invoke('admin-update-user', {
-        body: { action: 'reactivateUser', userId: e.id },
-      });
-      if (error || data?.error) throw new Error(error?.message || data?.error || 'Erro ao reativar acesso');
+      await invokeAdmin(
+        { action: 'reactivateUser', userId: e.id },
+        'Erro ao reativar acesso',
+      );
       toast.success('Acesso reativado');
       load();
     } catch (err) {
