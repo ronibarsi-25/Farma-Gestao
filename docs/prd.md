@@ -6,7 +6,7 @@
 FarmaGestão - Sistema de Gestão de Farmácia
 
 ### 1.2 Descrição
-Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso via API e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV) com suporte a tele-entrega e múltiplos endereços por cliente, controle de estoque, integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, gestão de pré-vendas, programa de fidelidade e cashback, gestão de fornecedores e funcionários, controle de comissões, aplicativo para entregadores, central de manutenção de dados com reparo automático de tabelas e backup/restauração em JSON, proteção global contra falhas de renderização, dashboard analítico, telemedicina, manipulação, abertura/fechamento de caixa, conferência de caixa, crediário e contas a pagar. Acesso protegido por chave serial com validação online e operação offline até a data de expiração.
+Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso via API e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV) com venda sem estoque e tele-entrega, pré-vendas com atalhos de teclado e busca com foco inicial, controle de estoque com geração de pedido de faltas por demanda histórica, cálculo de comissões por grupos de produtos, conferência administrativa de caixa com aprovação e relatório de divergências, integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, programas de fidelidade e cashback, gestão de fornecedores e funcionários, aplicativo para entregadores, central de manutenção de dados com reparo automático e backup/restauração em JSON, telemedicina e controle financeiro completo.
 
 ## 2. Usuários e Cenários de Uso
 
@@ -17,19 +17,17 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Vendedores/Atendentes de caixa e balcão
 - Entregadores
 - Clientes finais
-- Gestores de múltiplas filiais
+- Gestores de filiais
 
 ### 2.2 Cenários Principais
-- Ativar o sistema pela primeira vez ou renovar licença expirada via chave serial validada pelo serviço de licenças
-- Copiar o endereço de acesso local no cabeçalho para abrir o sistema em terminais adicionais da rede
-- Executar diagnóstico e reparo automático de tabelas na tela de configurações para sanear registros corrompidos e valores nulos
-- Realizar exportação e restauração completa de backup do banco de dados em formato .json
-- Recuperar a navegação por meio de tela amigável de erro com disparo direto do reparador de dados em falhas inesperadas
-- Realizar vendas no PDV com seleção de tele-entrega, vinculando e selecionando entre os múltiplos endereços cadastrados do cliente
-- Processar vendas com Farmácia Popular, Epharma, convênios e crediário
-- Controlar estoque, lotes e validade de medicamentos, transmitindo movimentações de controlados ao SNGPC
-- Emitir notas fiscais eletrônicas via SEFAZ e gerar DANFE em PDF
-- Abrir e fechar caixa com conferência cega e relatório de diferenças
+- Iniciar uma pré-venda rapidamente utilizando atalhos de teclado (F1, F2, F3, Esc) com foco imediato no campo de busca de produtos
+- Realizar vendas no PDV e na pré-venda incluindo itens com estoque zerado ou negativo, acompanhados de aviso visual de item em falta
+- Gerar pedidos de compra sugeridos de produtos em falta calculados com base no histórico de demanda de vendas e estoque atual
+- Administrador auditar e conferir caixas fechados, confrontando valores esperados versus informados por meio de pagamento e registrando a aprovação formal
+- Cadastrar grupos de produtos com percentuais específicos de comissão para cálculo automático na venda do operador com fallback para a comissão padrão
+- Ativar o sistema via chave serial validada por API e gerenciar terminais em rede local
+- Executar saneamento, diagnóstico e reparo de dados corrompidos ou nulos nas tabelas
+- Emitir NF-e, transmitir arquivos ao SNGPC e processar autorizações no Farmácia Popular e Epharma
 
 ## 3. Estrutura de Páginas e Funcionalidades
 
@@ -42,10 +40,11 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 ├── Login/Registro
 ├── Dashboard Principal
 ├── PDV/Caixa
-├── Pré-Vendas
+├── Pré-Vendas (Busca em Foco e Atalhos F1/F2/F3/Esc)
 ├── Cadastros
 │   ├── Clientes (com Gestão de Múltiplos Endereços)
 │   ├── Produtos
+│   ├── Grupos de Produtos (Comissões)
 │   ├── Fornecedores
 │   ├── Funcionários
 │   └── Filiais
@@ -57,7 +56,7 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 ├── Caixa
 │   ├── Abertura de Caixa
 │   ├── Fechamento de Caixa
-│   └── Conferência de Caixa
+│   └── Conferência de Caixa (Administrativa)
 ├── Financeiro
 │   ├── Contas a Receber (Crediário)
 │   └── Contas a Pagar
@@ -65,278 +64,226 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 │   ├── Controle de Produtos
 │   ├── Controle de Validade
 │   ├── Pedidos de Compra
+│   │   ├── Pedidos Manuais
+│   │   └── Sugestão de Faltas por Demanda
 │   ├── Controle de Temperatura
 │   └── Análise Preditiva de Demanda
 ├── SNGPC
 │   ├── Configuração de Credenciais
-│   ├── Envio de Entradas
-│   ├── Envio de Saídas
-│   ├── Histórico de Envios
-│   └── Visualização de XML
+│   ├── Envio de Entradas e Saídas
+│   └── Histórico de Envios
 ├── Portal da Drogaria
 │   ├── Sincronização de Pedidos
-│   ├── Consulta de Preços
 │   └── Importação de NF de Entrada
 ├── Epharma
-│   ├── Consulta de Elegibilidade
-│   └── Processamento de Vendas
+│   └── Processamento de Vendas e Elegibilidade
 ├── Farmácia Popular
-│   ├── Validação de Elegibilidade
-│   ├── Processamento de Vendas
-│   └── Relatórios de Reembolso
+│   └── Validação e Processamento
 ├── Notas Fiscais
 │   ├── Emissão NF-e
 │   └── Histórico de Notas
 ├── Programa de Fidelidade
-│   ├── Gestão de Pontos
-│   └── Regras do Programa
+│   └── Gestão de Pontos e Regras
 ├── Programa de Cashback
-│   ├── Gestão de Cashback
-│   └── Regras de Cashback
-├── Prescrições Médicas
+│   └── Gestão de Cashback
+├── Prescrições Médicas e Manipulação
 │   ├── Registro de Prescrições
-│   └── Consulta de Prescrições
-├── Receituário de Manipulação
-│   ├── Cadastro de Fórmulas
-│   ├── Pedidos de Manipulação
-│   └── Controle de Produção
+│   └── Fórmulas e Produção
 ├── Telemedicina
-│   ├── Agendamento de Consultas
-│   └── Histórico de Consultas
+│   └── Agendamentos e Consultas
 ├── Convênios
-│   ├── Cadastro de Planos
-│   └── Vendas por Convênio
+│   └── Cadastro e Vendas por Convênio
 ├── Comissões
-│   ├── Cálculo de Comissões
-│   └── Relatórios de Comissões
-├── Controle de Ponto
-│   ├── Registro de Ponto
-│   └── Relatórios de Frequência
+│   ├── Cálculo e Relatórios por Vendedor
+│   └── Relatórios por Grupo de Produtos
 ├── Entregas
-│   └── Gestão de Entregas
-├── Marketing
-│   ├── Campanhas Promocionais
-│   └── Segmentação de Clientes
-├── Catálogo Online
-│   ├── Produtos Disponíveis
-│   ├── Carrinho de Compras
-│   └── Agendamento de Retirada
-├── Logística Reversa
-│   ├── Registro de Devolução
-│   └── Controle de Descarte
-├── Treinamento
-│   ├── Módulos de Treinamento
-│   └── Avaliações
-├── Chatbot
-│   └── Atendimento Automatizado
+│   └── Gestão e Despacho de Pedidos
 ├── Relatórios
-│   ├── Exportação de Dados
-│   └── Relatórios Consolidados por Filial
+│   ├── Vendas, Estoque e Faturamento
+│   └── Exportações em PDF/Excel
 └── Configurações
     ├── Manutenção e Reparo de Dados
-    │   ├── Reparador de Tabelas e Diagnóstico
-    │   ├── Limpeza de Cache Local
-    │   └── Backup e Restauração (.json)
-    ├── Integrações
-    ├── Notificações
-    ├── Contabilidade
-    ├── Balanças Eletrônicas
-    ├── SEFAZ NF-e
+    ├── Parâmetros de Venda sem Estoque
+    ├── Integrações e SEFAZ
     └── Perfis de Acesso
 ```
 
 ### 3.2 Funcionalidades por Página
 
 #### 3.2.1 Ativação de Licença (Bloqueio Inicial)
-- Bloquear o acesso às telas do sistema caso não exista licença válida e ativa gravada no dispositivo
-- Exibir título「Ativação do Sistema - FarmaGestão」
-- Exibir identificador único do dispositivo (HWID/Device ID)
-- Campo de entrada para inserção da chave serial no formato `FARM-XXXX-XXXX-XXXX`
-- Botão「Ativar Licença」para submissão e validação online no endpoint `https://www.rdinformaticabh.online/api/validar`
-- Exibição de mensagens de retorno (sucesso, chave inválida, licença expirada ou erro de comunicação)
-- Armazenamento local da chave e da data de validade da licença após validação bem-sucedida, liberando o acesso ao sistema
+- Bloqueio integral das páginas do sistema na ausência de licença válida
+- Exibição de identificador do dispositivo (HWID/Device ID)
+- Inserção de chave serial no formato `FARM-XXXX-XXXX-XXXX`
+- Botão de validação online no endpoint `https://www.rdinformaticabh.online/api/validar`
+- Gravação local da licença e data de expiração após validação positiva
 
 #### 3.2.2 Cabeçalho Global
 - Exibição do status da licença「Sistema Ativo」
-- Badge「Acesso Terminais (IP)」posicionado ao lado do status do sistema
-- Exibição da URL de origem do servidor/aplicação local
-- Botão de cópia rápida da URL para a área de transferência
+- Badge「Acesso Terminais (IP)」com a URL local do servidor
+- Botão de cópia rápida do endereço de rede local
 
-#### 3.2.3 Tela de Recuperação Global (Tratamento Amigável de Falhas)
-- Captura global de erros inesperados de renderização em toda a aplicação
-- Exibição de mensagem amigável informando a ocorrência de instabilidade
-- Botão「Reparar Dados Agora」para executar a rotina de saneamento do banco e recarregar a interface
-- Botão「Voltar ao Início」para redirecionamento seguro à tela principal
+#### 3.2.3 Tela de Recuperação Global
+- Captura global de exceções de renderização
+- Mensagem explicativa amigável e botões para「Reparar Dados Agora」e「Voltar ao Início」
 
 #### 3.2.4 Login/Registro
-- Login: autenticação de operadores por credenciais de acesso
-- Registro: criação de conta de novos operadores vinculados à farmácia
+- Login: autenticação de operadores por e-mail/usuário e senha
+- Registro: criação e atribuição de perfis de operadores vinculados à unidade
 
 #### 3.2.5 Dashboard Principal
-- Exibição de indicadores com tratamento defensivo de valores: vendas diárias, produtos próximos ao vencimento, estoque baixo e crediários em aberto
-- Gráficos de vendas, produtos mais vendidos e faturamento por filial
-- Alertas operacionais e previsão de demanda
+- Indicadores operacionais: faturamento diário, produtos em falta/estoque baixo, itens a vencer e crediários
+- Gráficos de vendas e desempenho por operador e filial
 
 #### 3.2.6 PDV/Caixa
-- Busca de produtos por código de barras, nome, categoria ou leitura de peso em balança
-- Gerenciamento de itens no carrinho com cálculo de totais monetários protegidos contra valores nulos/indefinidos
-- Identificação de cliente por CPF ou código
-- Módulo de Tele-entrega:
-  - Opção para marcar venda como tele-entrega
-  - Busca e preenchimento automático dos endereços cadastrados do cliente selecionado
-  - Seletor para escolher entre os múltiplos endereços do cliente (Casa, Trabalho, Outro)
-  - Opção de cadastro rápido inline de novo endereço caso necessário
-- Consulta e resgate de saldo de pontos e cashback com exibição segura de valores numéricos
-- Pagamento com múltiplas formas simultâneas (Dinheiro, Cartão Débito/Crédito, PIX, Crediário, Convênio, Farmácia Popular, Epharma)
-- Cálculo automático de troco e limite de crédito do cliente com validação numérica
-- Emissão de NF-e e impressão de cupom fiscal formatado
+- Busca de produtos por código de barras, nome ou balança
+- Permissão configurável de inclusão de itens com estoque zerado ou negativo, apresentando badge/alerta visual explícito de「Item Sem Estoque」no carrinho
+- Identificação de cliente e seleção de tele-entrega com múltiplos endereços cadastrados
+- Consulta e resgate de pontos e cashback
+- Pagamento com múltiplas formas simultâneas (Dinheiro, Cartão, PIX, Crediário, Farmácia Popular, Epharma)
+- Cálculo automático de troco e comissão do atendente associada aos itens
+- Emissão de NF-e e impressão de comprovante
 
 #### 3.2.7 Pré-Vendas
-- Listagem de orçamentos e pré-vendas com finalização garantida do estado de carregamento em qualquer cenário de consulta
-- Criação e edição de pré-vendas com adição/remoção de produtos e notas
-- Botão「Finalizar no PDV」que transfere itens e cliente diretamente para o carrinho do PDV
-- Cancelamento e exclusão de orçamentos pendentes
+- Foco automático no campo de busca de produtos ao carregar a tela ou criar nova pré-venda
+- Fluxo de adição priorizando digitação e busca antes da seleção de itens
+- Suporte a atalhos de teclado:
+  - `F1`: Criar nova pré-venda
+  - `F2`: Alternar marcação de Tele-entrega
+  - `F3`: Finalizar e enviar para o PDV
+  - `Esc`: Fechar modal ou cancelar operação atual
+- Barra de legenda fixa exibindo os atalhos disponíveis e suas respectivas ações
+- Permissão para inclusão de produtos sem estoque com alerta visual de falta no item
+- Listagem de pré-vendas pendentes, edição inline e botão「Finalizar no PDV」
 
 #### 3.2.8 Cadastros
-- Clientes:
-  - Dados cadastrais completos (nome, CPF, telefone, e-mail, limite de crédito)
-  - Gestão de múltiplos endereços por cliente: inclusão, edição e exclusão de endereços com rótulo (Casa, Trabalho, Outro, etc.) e marcação de endereço principal
-  - Busca por nome, CPF e telefone com tratamento de lista vazia e paginação contínua sem travamento de carregamento
-  - Exibição de saldos devedores e limites com proteção contra valores nulos
+- Clientes: dados cadastrais, limite de crédito e gerenciamento de múltiplos endereços (rotulados com Casa, Trabalho, Outro e seleção de principal)
 - Produtos:
-  - Cadastro de itens, dados fiscais, controle especial (SNGPC), termolábeis, fracionados e Farmácia Popular
-  - Busca por nome e código de barras com tratamento resiliente de contagem e estado de carregamento
-  - Controle de estoque mínimo e preços de venda com formatação numérica protegida
-- Fornecedores: dados cadastrais e histórico de compras
-- Funcionários: dados pessoais, cargo, percentual de comissão e atribuição de perfil de acesso
-- Filiais: dados cadastrais e vinculação operacional
+  - Cadastro de descrição, código de barras, preço de custo, preço de venda, estoque mínimo e atual
+  - Vínculo obrigatório ou opcional a um Grupo de Produtos
+  - Indicadores de controlado (SNGPC), termolábil e Farmácia Popular
+- Grupos de Produtos:
+  - Cadastro de categorias/grupos de mercadorias (ex.: Genéricos, Similares, Perfumaria, Éticos)
+  - Definição do percentual de comissão padrão do grupo de produtos
+  - Listagem com quantidade de produtos associados e opção de ajuste em lote de comissão
+- Fornecedores e Funcionários (com comissão base padrão do operador)
+- Filiais da rede
 
 #### 3.2.9 Vendas
-- Histórico de Vendas: consulta detalhada, filtros por período e operador, garantia de término do estado de carregamento e cancelamento com justificativa
-- Crediário: acompanhamento de vendas parceladas e quitação
-- Vendas por Delivery: integração e acompanhamento de pedidos
+- Histórico de Vendas com filtros por período, operador, canal (balcão/tele-entrega) e cancelamento justificado
+- Módulo de Crediário com controle de parcelas e quitação
 
-#### 3.2.10 Caixa
-- Abertura de Caixa: registro de fundo de troco inicial e operador responsável
-- Fechamento de Caixa: conferência cega por forma de pagamento, cálculo de divergências (sobra/falta) com operações numéricas protegidas e registro de observações
-- Conferência de Caixa: relatórios históricos de fechamentos e exportação de dados
+#### 3.2.10 Caixa e Conferência de Caixa
+- Abertura de Caixa: registro de fundo de troco inicial
+- Fechamento de Caixa: conferência cega pelo operador, preenchendo os valores apurados sem ver o total do sistema
+- Conferência de Caixa (Módulo Exclusivo para Administrador):
+  - Painel exclusivo acessível apenas por perfis administradores
+  - Comparativo detalhado lado a lado entre Valores Esperados (registrados no sistema) versus Valores Informados (digitados pelo operador) por forma de pagamento (Dinheiro, Cartão Débito, Cartão Crédito, PIX, Crediário, Convênios)
+  - Cálculo e destaque de divergências monetárias (sobra ou falta)
+  - Botão de「Aprovar Conferência」com registro de parecer do gestor, data/hora e assinatura digital do administrador
+  - Emissão de Relatório de Divergências de Caixa em formato para impressão/PDF
 
 #### 3.2.11 Financeiro
-- Contas a Receber (Crediário): listagem de parcelas, identificação de inadimplência, quitação e emissão de carnê em PDF
-- Contas a Pagar: lançamento categorizado, controle de vencimentos e relatório de fluxo de caixa
-- Formatação segura de valores monetários, juros e descontos em todas as listagens financeiras
+- Contas a Receber (Crediário) com carnês e controle de inadimplência
+- Contas a Pagar: lançamentos de duplicatas de compras e despesas operacionais
 
-#### 3.2.12 Estoque
-- Controle de Produtos: entradas, saídas, perdas e transferência entre filiais
-- Controle de Validade: alertas de produtos com vencimento em 30, 60 e 90 dias
-- Listagens e consultas de estoque com encerramento garantido de carregamento em filtros vazios
-- Pedidos de Compra: criação, envio a fornecedores e recebimento integrado ao estoque
-- Controle de Temperatura e Análise Preditiva de Demanda
+#### 3.2.12 Estoque e Pedidos de Faltas
+- Controle de movimentações, perdas e transferências
+- Controle de validade e temperatura
+- Módulo de Pedidos de Compra:
+  - Pedidos manuais de reposição para fornecedores cadastrados
+  - Sugestão de Faltas por Demanda:
+    - Painel que analisa o histórico de vendas de um período selecionado (ex.: últimos 30, 60 ou 90 dias) e identifica produtos com estoque abaixo do ponto de reposição ou zerados
+    - Cálculo automático da média de consumo diário e sugestão de quantidade a comprar considerando o estoque atual e prazo de reposição
+    - Listagem com filtro por fornecedor, grupo de produtos e curva de demanda
+    - Botão para converter a sugestão diretamente em Pedido de Compra consolidado
 
-#### 3.2.13 Integrações de Saúde e Fiscais
-- SNGPC: credenciais, geração e transmissão de XML de entradas e saídas de controlados
-- Portal da Drogaria: sincronização de pedidos e importação de XML de notas fiscais de entrada
-- Epharma: consulta de elegibilidade do paciente e processamento de desconto
-- Farmácia Popular: validação de CPF, venda subsidiada e relatórios de reembolso
-- Notas Fiscais (SEFAZ): transmissão de NF-e, tratamento de rejeições com reenvio e geração de DANFE em PDF
+#### 3.2.13 Comissões
+- Motor de cálculo de comissão considerando prioritariamente o percentual do Grupo de Produtos de cada item vendido
+- Aplicação do percentual base do Vendedor caso o produto não pertença a um grupo ou o grupo possua percentual zerado/nulo (regra de fallback)
+- Relatório de Comissões por Vendedor: totalização de vendas, percentual médio aplicado e valor líquido a pagar no período
+- Relatório de Comissões por Grupo de Produtos: análise de volume vendido e comissão gerada por categoria de mercadoria
 
-#### 3.2.14 Módulos Complementares
-- Fidelidade e Cashback: configuração de regras, extratos e saldos monetários/pontos com formatação numérica protegida
-- Prescrições e Manipulação: registro de receitas, fórmulas magistrais e controle de produção
-- Telemedicina: agendamento de consultas e emissão de prescrição integrada
-- Entregas: atribuição de entregas para entregadores com tela dedicada de status e exibição do endereço de entrega selecionado no PDV
-- Relatórios: relatórios consolidados e exportações em PDF/Excel
+#### 3.2.14 Integrações de Saúde e Fiscais
+- SNGPC: geração e transmissão de XML de movimentação de controlados
+- Portal da Drogaria: sincronização e importação de notas fiscais de entrada
+- Epharma e Farmácia Popular: consulta de elegibilidade, subsídios e relatórios de reembolso
+- SEFAZ NF-e: emissão, cancelamento, reenvio e geração de DANFE em PDF
 
 #### 3.2.15 Configurações e Manutenção de Dados
-- Seção「Manutenção e Reparo」com card「Reparador de Tabelas e Diagnóstico」:
-  - Botão「Verificar e Reparar Banco de Dados」que executa varredura e saneamento de inconsistências
-  - Barra de progresso visual exibindo a evolução da verificação por tabela
-  - Relatório detalhado discriminando a quantidade de registros corrigidos nas tabelas: Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários
-  - Resumo de conclusão com contagem consolidada de normalizações
-  - Botão「Limpar Cache Local e Recarregar」para redefinir o armazenamento temporário local sem perda de registros persistidos
-  - Botão「Exportar Backup Completo (.json)」para download imediato do arquivo JSON estruturado
-  - Botão「Restaurar Backup (.json)」com seletor de arquivo local e confirmação para carregamento de dados no sistema
-- Integrações, Notificações, Balanças Eletrônicas e SEFAZ NF-e
-- Gestão de Perfis de Acesso (Administrador, Gerente, Vendedor/Caixa, Farmacêutico, Entregador)
+- Manutenção e Reparo de Dados com diagnóstico de tabelas (Clientes, Produtos, Grupos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários)
+- Limpeza de cache local sem perda de registros salvos
+- Exportação e restauração de backup completo em formato `.json`
+- Parâmetro global: permitir/bloquear venda e pré-venda de produtos com estoque zerado/negativo
+- Gestão de Perfis de Acesso com restrição de acesso ao módulo de Conferência de Caixa
 
 ## 4. Regras de Negócio e Lógica
 
-### 4.1 Validação e Ativação de Licença
-- Na inicialização, o sistema verifica a presença da chave serial e da data de validade da licença no armazenamento local
-- Sem licença válida ou com data expirada, o sistema bloqueia as telas e apresenta a tela de ativação
-- A ativação envia a chave serial e o identificador do dispositivo para validação no endpoint `https://www.rdinformaticabh.online/api/validar`
-- Com o retorno positivo da validação, os dados são salvos localmente e o sistema é desbloqueado
-- O sistema permite operação offline contínua enquanto a data atual for menor ou igual à data de expiração gravada
+### 4.1 Venda de Produtos sem Estoque
+- Quando a opção de permitir venda sem estoque estiver ativa nas configurações, o sistema não bloqueia a adição de itens com quantidade <= 0 ao carrinho no PDV ou na Pré-Venda
+- Em cada item adicionado sem saldo em estoque, o sistema exibe um badge visual「Sem Estoque」na linha do produto
+- O estoque do produto é debitado normalmente na finalização da venda, ficando com saldo negativo caso aplicável, alimentando a rotina de pedidos de falta
 
-### 4.2 Saneamento e Reparo de Dados Automático
-- A rotina de reparo percorre sequencialmente as tabelas Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários
-- Tratamento de campos numéricos:
-  - Em Clientes: `loyalty_points`, `cashback_balance`, `credit_limit`, `current_debt`, `total_spent`, `discount_percent` com valor nulo, indefinido, NaN ou string vazia são substituídos por 0
-  - Em Produtos: `price`, `cost_price`, `stock_quantity`, `min_stock` com valor nulo, indefinido, NaN ou string vazia são substituídos por 0
-  - Em Vendas: `total`, `subtotal`, `discount` com valor nulo, indefinido, NaN ou string vazia são substituídos por 0
-- Tratamento de status e metadados:
-  - Campos de status nulos ou vazios são preenchidos com o valor padrão ativo (`active`)
-  - Indicadores booleanos nulos (como `is_active`) são ajustados para `true`
-  - Campos de data de criação nulos (`created_at`) são preenchidos com a data e hora do momento do reparo
-- Tratamento de integridade e identificadores:
-  - Registros sem chave identificadora (`id`) ou duplicados recebem novos identificadores únicos (UUID)
-- Ao término da execução, o sistema exibe o resumo com o total de registros ajustados por entidade
+### 4.2 Fluxo e Atalhos na Pré-Venda
+- Ao abrir a tela de Pré-Vendas ou pressionar `F1`, o sistema inicializa uma nova sessão e posiciona o foco do cursor automaticamente no campo de pesquisa de produto
+- O operador digita o nome ou código de barras e seleciona o item via teclado ou clique
+- Atalho `F2` alterna o status do pedido para tele-entrega, abrindo o seletor de endereços do cliente
+- Atalho `F3` executa a validação e grava a pré-venda, liberando-a para resgate no PDV
+- Atalho `Esc` fecha telas modais abertas ou limpa o formulário em edição
+- A legenda com todos os atalhos disponíveis permanece visível no rodapé ou cabeçalho da tela de Pré-Venda
 
-### 4.3 Backup e Restauração de Dados
-- A exportação compila todos os registros das entidades do sistema em arquivo .json formatado para download
-- A restauração valida a estrutura do arquivo .json fornecido pelo usuário e atualiza a base de dados do sistema, notificando o resultado da operação
+### 4.3 Cálculo de Comissão por Grupos de Produtos e Fallback
+- Cada produto cadastrado pode estar associado a um Grupo de Produtos
+- No momento da venda, para cada item comercializado, o percentual de comissão é calculado da seguinte forma:
+  - Se o produto estiver associado a um Grupo de Produtos e este grupo possuir percentual de comissão definido (> 0), utiliza-se o percentual do grupo
+  - Se o produto não possuir grupo associado ou o grupo estiver com percentual zero/nulo, o sistema aplica o percentual de comissão cadastrado na ficha do Vendedor (regra de fallback)
+- O valor da comissão do item é o resultado da multiplicação entre o subtotal líquido do item e o percentual apurado
 
-### 4.4 Tratamento Global de Exceções
-- Falhas imprevistas em qualquer componente da aplicação acionam a tela amigável de recuperação em vez de interromper o funcionamento com tela em branco
-- A tela de recuperação permite disparar a rotina de reparo imediato dos dados antes de retornar ao fluxo normal de uso
+### 4.4 Conferência de Caixa Administrativa
+- Apenas usuários com perfil de Administrador possuem acesso ao módulo de Conferência de Caixa
+- O sistema compara o valor registrado nas movimentações do sistema (esperado) com o valor digitado pelo operador no fechamento cego (informado) para cada modalidade (Dinheiro, Cartão, PIX, etc.)
+- A tela apresenta o saldo de divergência (Diferença = Informado - Esperado)
+- A aprovação da conferência gera um registro de auditoria imutável contendo o ID do administrador, data/hora da homologação e parecer descritivo
 
-### 4.5 Gestão de Endereços e Tele-entrega no PDV
-- Todo cliente pode possuir múltiplos endereços cadastrados, cada um contendo logradouro, número, complemento, bairro, cidade, CEP, rótulo identificador (Casa, Trabalho, Outro) e status de endereço principal
-- Ao selecionar um cliente no PDV e marcar a opção de tele-entrega, o sistema recupera automaticamente todos os endereços vinculados e define o endereço principal como padrão inicial
-- O operador de caixa pode selecionar qualquer um dos outros endereços cadastrados para a entrega do pedido atual
-- O pedido de entrega registrado armazena explicitamente o endereço escolhido para visualização na gestão de entregas e despacho
+### 4.5 Sugestão de Pedido de Faltas por Demanda
+- O sistema analisa o histórico de vendas de um intervalo selecionado para calcular a média diária de saída de cada produto:
+  `Média Diária = Total de Unidades Vendidas no Período / Dias do Período`
+- O sistema identifica itens com estoque atual menor ou igual ao estoque mínimo ou zerados/negativos
+- A sugestão de compra é calculada considerando o estoque de segurança e o tempo de reposição parametrizado:
+  `Quantidade Sugerida = (Média Diária * Dias de Cobertura Desejados) - Estoque Atual`
+- A listagem permite ao comprador ajustar as quantidades antes de gerar o pedido de compra final para o fornecedor
 
-### 4.6 Compartilhamento de Acesso para Terminais Locais
-- O cabeçalho exibe permanentemente o badge「Acesso Terminais (IP)」com a URL local do servidor/aplicação
-- O acionamento da cópia transfere o endereço para a área de transferência para configuração de outros terminais na mesma rede
-
-### 4.7 Controle de Caixa e Vendas Especiais
-- O operador deve obrigatoriamente abrir o caixa antes de realizar vendas no PDV
-- Apenas um caixa pode estar aberto por vez por operador
-- No fechamento, o operador informa os valores apurados fisicamente para cada modalidade sem visualização prévia dos totais do sistema
-- A inclusão de produtos controlados exige vinculação de receita médica e gera registros para transmissão ao SNGPC
+### 4.6 Manutenção e Reparo Automático de Dados
+- O reparador de tabelas verifica e substitui valores numéricos nulos ou corrompidos por 0 em todas as entidades (Clientes, Produtos, Grupos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários)
+- Atribui novos UUIDs para registros órfãos ou duplicados e restaura integridade de datas e status padrão
 
 ## 5. Exceções e Situações de Contorno
 
 | Situação | Tratamento |
-|----------|------------|
-| Dispositivo sem licença ou licença expirada | Bloquear acesso e exibir tela de ativação de licença |
-| Chave serial inválida na API de validação | Exibir mensagem de erro informativa e manter sistema bloqueado |
-| Erro inesperado de execução em tela | Exibir tela amigável de erro com opções de reparo automático de dados e retorno à tela inicial |
-| Registro com valores numéricos nulos ou corrompidos | Saneador atribui valor 0 e registra no relatório de reparo |
-| Registro sem identificador único (`id`) | Saneador gera UUID válido para o registro |
-| Arquivo de restauração .json inválido ou corrompido | Notificar formato incorreto e impedir a sobreposição de dados |
-| Cliente selecionado na tele-entrega sem endereço cadastrado | Emitir aviso e permitir cadastro rápido do endereço diretamente no PDV |
-| Busca de clientes ou produtos sem correspondência | Exibir listagem vazia, finalizar estado de carregamento e manter paginação zerada |
-| NF-e rejeitada pela SEFAZ | Exibir código do erro, permitir ajuste dos dados e reenvio |
-| Produto controlado sem prescrição associada | Bloquear inclusão do item no carrinho do PDV |
+|---|---|
+| Tentativa de venda de item com estoque zerado com trava ativada | Bloquear inclusão e notificar falta de estoque ao operador |
+| Tentativa de venda de item com estoque zerado com trava desativada | Permitir inclusão, exibir badge「Sem Estoque」e registrar saldo negativo |
+| Usuário não administrador tentando acessar a Conferência de Caixa | Negar acesso e redirecionar para a tela inicial com aviso de permissão insuficiente |
+| Grupo de produto sem percentual de comissão cadastrado | Aplicar automaticamente o percentual padrão do vendedor responsável |
+| Vendedor sem percentual de comissão próprio e grupo sem percentual | Registrar percentual de comissão de 0% para o item |
+| Produto com histórico de vendas insuficiente para cálculo de faltas | Sugerir quantidade necessária para atingir o estoque mínimo cadastrado |
+| Tecla de atalho pressionada com modal aberto na pré-venda | Executar ação contextual correspondente ou ignorar atalhos globais em favor do modal |
+| Falha inesperada durante execução de rotina | Exibir tela amigável de recuperação com opção de reparo de dados |
+| Chave serial inválida ou expirada | Manter bloqueio e apresentar tela de ativação de licença |
 
 ## 6. Critérios de Aceitação
 
-1. O sistema bloqueia o acesso e valida a chave serial na API `https://www.rdinformaticabh.online/api/validar`, liberando acesso após confirmação e salvando a validade localmente
-2. Na aba de Manutenção e Reparo, o usuário clica em「Verificar e Reparar Banco de Dados」, visualiza a barra de progresso e recebe o relatório detalhado com a quantidade de correções efetuadas nas tabelas (Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários)
-3. Campos numéricos nulos, NaN ou indefinidos de Clientes, Produtos e Vendas são convertidos para 0 e registros sem ID recebem novos identificadores durante a rotina de saneamento
-4. O usuário clica em「Limpar Cache Local e Recarregar」e o sistema redefine os dados temporários recarregando a página sem apagar os dados gravados
-5. O usuário exporta o backup completo em arquivo .json e restaura a base a partir de um arquivo .json selecionado
-6. Em caso de erro não tratado em tela, a aplicação apresenta a tela amigável de recuperação com botões「Reparar Dados Agora」e「Voltar ao Início」
-7. Ao selecionar um cliente e marcar tele-entrega no PDV, os múltiplos endereços cadastrados são carregados com o principal selecionado, permitindo a troca para outro endereço do cliente
-8. O cabeçalho global exibe o badge「Acesso Terminais (IP)」com a URL local e funcionalidade de cópia para a área de transferência
-9. O operador realiza abertura de caixa, venda completa no PDV com múltiplas formas de pagamento e fechamento com conferência cega
-10. A finalização da venda de produtos controlados valida os dados da receita e gera registros para transmissão ao SNGPC e emissão de NF-e
+1. Ao acessar a tela de Pré-Vendas, o campo de busca de produtos recebe foco automático para digitação imediata, e os atalhos F1 (nova pré-venda), F2 (tele-entrega), F3 (finalizar) e Esc (fechar) executam suas ações conforme a legenda visível na interface
+2. Com a permissão de venda sem estoque habilitada, o PDV e a Pré-Venda aceitam itens com estoque zerado ou negativo, exibindo badge visual de「Sem Estoque」na listagem do carrinho
+3. O administrador acessa a tela de Conferência de Caixa, visualiza o comparativo discriminado de valores esperados versus informados por meio de pagamento, identifica sobras/faltas e conclui a aprovação registrando a conferência no histórico
+4. O sistema calcula a comissão do vendedor aplicando o percentual configurado no Grupo de Produtos do item vendido e, na ausência deste, aplica o percentual de comissão cadastrado no funcionário (fallback), disponibilizando relatórios por vendedor e por grupo
+5. O módulo de Pedido de Faltas analisa o histórico de consumo, calcula a demanda média diária e sugere a quantidade necessária para compra de itens zerados ou abaixo do estoque mínimo, permitindo a geração de pedido de compra
+6. A rotina de Manutenção e Reparo de Dados varre o banco, normaliza valores nulos ou corrompidos para 0 nas tabelas e emite relatório quantitativo de correções
+7. O sistema bloqueia terminais sem licença ativa e valida a chave serial online no endpoint de licenças, permitindo operação offline enquanto a data for válida
+8. O cabeçalho global exibe o badge「Acesso Terminais (IP)」com a URL local e permite a cópia rápida para compartilhamento de rede
 
 ## 7. Funcionalidades Não Implementadas Nesta Versão
 
-- Gestão hospitalar e leitos integrados
+- Gestão hospitalar e controle de leitos de internação
 - Emissão de NFC-e com SAT Fiscal físico dedicado
 - Reconhecimento facial para autenticação de operadores
-- Sistema de videoconferência nativo para telemedicina
+- Sistema nativo de videoconferência para telemedicina

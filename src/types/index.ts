@@ -147,11 +147,24 @@ export interface HealthPlan {
   created_at: string;
 }
 
+export interface ProductGroup {
+  id: string;
+  name: string;
+  commission_percent: number;
+  description?: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  product_count?: number;
+}
+
 export interface Product {
   id: string;
   name: string;
   barcode?: string;
   category: ProductCategory;
+  group_id?: string;
+  group?: ProductGroup;
   description?: string;
   price: number;
   cost_price?: number;

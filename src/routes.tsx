@@ -43,6 +43,7 @@ import ContasReceberPage from './pages/ContasReceberPage';
 import ContasPagarPage from './pages/ContasPagarPage';
 import EntradaMercadoriasPage from './pages/EntradaMercadoriasPage';
 import ImportacaoPage from './pages/ImportacaoPage';
+import GruposProdutosPage from './pages/GruposProdutosPage';
 
 export interface RouteConfig {
   name: string;
@@ -62,6 +63,7 @@ export const routes: RouteConfig[] = [
   // Cadastros
   { name: 'Clientes', path: '/clientes', element: <ClientesPage /> },
   { name: 'Produtos', path: '/produtos', element: <ProdutosPage /> },
+  { name: 'Grupos de Produtos', path: '/grupos-produtos', element: <GruposProdutosPage /> },
   { name: 'Fornecedores', path: '/fornecedores', element: <FornecedoresPage /> },
   { name: 'Funcionários', path: '/funcionarios', element: <FuncionariosPage /> },
   { name: 'Filiais', path: '/filiais', element: <FiliaisPage /> },

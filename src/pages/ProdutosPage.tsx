@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Plus, Search, Pencil, Loader2 } from 'lucide-react';
-import type { Product, Supplier, ProductCategory } from '@/types';
+import type { Product, Supplier, ProductCategory, ProductGroup } from '@/types';
 
 const CATEGORIES: { value: ProductCategory; label: string }[] = [
   { value: 'medicamento', label: 'Medicamento' },
@@ -24,22 +24,25 @@ const CATEGORIES: { value: ProductCategory; label: string }[] = [
 export default function ProdutosPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [groups, setGroups] = useState<ProductGroup[]>([]);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingList, setLoadingList] = useState(false);
-  const [form, setForm] = useState({ name: '', barcode: '', category: 'medicamento' as ProductCategory, description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' });
+  const [form, setForm] = useState({ name: '', barcode: '', category: 'medicamento' as ProductCategory, group_id: '', description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' });
 
   const load = async () => {
     setLoadingList(true);
     try {
-      const q = supabase.from('products').select('*, supplier:suppliers(name)').eq('is_active', true).order('name');
+      const q = supabase.from('products').select('*, supplier:suppliers(name), group:product_groups(name)').eq('is_active', true).order('name');
       if (search) q.or(`name.ilike.%${search}%,barcode.ilike.%${search}%`);
       const { data } = await q.limit(100);
       setProducts(data || []);
       const { data: sup } = await supabase.from('suppliers').select('id,name').eq('is_active', true).order('name');
       setSuppliers((sup || []) as Supplier[]);
+      const { data: grp } = await supabase.from('product_groups').select('*').eq('is_active', true).order('name');
+      setGroups((grp || []) as ProductGroup[]);
     } catch {
       setProducts([]);
     } finally {
@@ -49,13 +52,13 @@ export default function ProdutosPage() {
 
   useEffect(() => { load(); }, [search]);
 
-  const openNew = () => { setEditing(null); setForm({ name: '', barcode: '', category: 'medicamento', description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' }); setOpen(true); };
-  const openEdit = (p: Product) => { setEditing(p); setForm({ name: p.name, barcode: p.barcode || '', category: p.category, description: p.description || '', price: p.price, cost_price: p.cost_price || 0, stock_quantity: p.stock_quantity, min_stock: p.min_stock, supplier_id: p.supplier_id || '', is_controlled: p.is_controlled, is_thermolabile: p.is_thermolabile, min_temperature: p.min_temperature?.toString() || '', max_temperature: p.max_temperature?.toString() || '', sold_by_weight: p.sold_by_weight, requires_prescription: p.requires_prescription, expiry_date: p.expiry_date || '', batch_number: p.batch_number || '' }); setOpen(true); };
+  const openNew = () => { setEditing(null); setForm({ name: '', barcode: '', category: 'medicamento', group_id: '', description: '', price: 0, cost_price: 0, stock_quantity: 0, min_stock: 0, supplier_id: '', is_controlled: false, is_thermolabile: false, min_temperature: '', max_temperature: '', sold_by_weight: false, requires_prescription: false, expiry_date: '', batch_number: '' }); setOpen(true); };
+  const openEdit = (p: Product) => { setEditing(p); setForm({ name: p.name, barcode: p.barcode || '', category: p.category, group_id: p.group_id || '', description: p.description || '', price: p.price, cost_price: p.cost_price || 0, stock_quantity: p.stock_quantity, min_stock: p.min_stock, supplier_id: p.supplier_id || '', is_controlled: p.is_controlled, is_thermolabile: p.is_thermolabile, min_temperature: p.min_temperature?.toString() || '', max_temperature: p.max_temperature?.toString() || '', sold_by_weight: p.sold_by_weight, requires_prescription: p.requires_prescription, expiry_date: p.expiry_date || '', batch_number: p.batch_number || '' }); setOpen(true); };
 
   const save = async () => {
     if (!form.name.trim()) { toast.error('Nome é obrigatório'); return; }
     setLoading(true);
-    const payload = { ...form, barcode: form.barcode || null, supplier_id: form.supplier_id || null, expiry_date: form.expiry_date || null, batch_number: form.batch_number || null, min_temperature: form.min_temperature ? Number(form.min_temperature) : null, max_temperature: form.max_temperature ? Number(form.max_temperature) : null };
+    const payload = { ...form, barcode: form.barcode || null, group_id: form.group_id || null, supplier_id: form.supplier_id || null, expiry_date: form.expiry_date || null, batch_number: form.batch_number || null, min_temperature: form.min_temperature ? Number(form.min_temperature) : null, max_temperature: form.max_temperature ? Number(form.max_temperature) : null };
     if (editing) {
       const { error } = await supabase.from('products').update(payload).eq('id', editing.id);
       if (error) { toast.error(error.message); } else { toast.success('Produto atualizado'); setOpen(false); load(); }
@@ -77,13 +80,14 @@ export default function ProdutosPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Buscar nome ou código de barras..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Nome</th><th className="px-4 py-2 text-left whitespace-nowrap">Categoria</th><th className="px-4 py-2 text-right whitespace-nowrap">Preço</th><th className="px-4 py-2 text-right whitespace-nowrap">Estoque</th><th className="px-4 py-2 text-left whitespace-nowrap">Validade</th><th className="px-4 py-2 text-left whitespace-nowrap">Flags</th><th className="px-4 py-2 whitespace-nowrap"></th></tr></thead>
-          <tbody>{loadingList && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Carregando...</td></tr>}
-            {!loadingList && products.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
+        <Card><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="bg-muted text-muted-foreground text-xs"><th className="px-4 py-2 text-left whitespace-nowrap">Nome</th><th className="px-4 py-2 text-left whitespace-nowrap">Categoria</th><th className="px-4 py-2 text-left whitespace-nowrap">Grupo</th><th className="px-4 py-2 text-right whitespace-nowrap">Preço</th><th className="px-4 py-2 text-right whitespace-nowrap">Estoque</th><th className="px-4 py-2 text-left whitespace-nowrap">Validade</th><th className="px-4 py-2 text-left whitespace-nowrap">Flags</th><th className="px-4 py-2 whitespace-nowrap"></th></tr></thead>
+          <tbody>{loadingList && <tr><td colSpan={8} className="px-4 py-8 text-center text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Carregando...</td></tr>}
+            {!loadingList && products.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">Nenhum produto</td></tr>}
             {products.map(p => (
               <tr key={p.id} className="border-t hover:bg-muted/50">
                 <td className="px-4 py-2 font-medium">{p.name}</td>
                 <td className="px-4 py-2 text-muted-foreground capitalize">{p.category}</td>
+                <td className="px-4 py-2 text-muted-foreground text-xs">{p.group?.name || '—'}</td>
                 <td className="px-4 py-2 text-right">R$ {(Number(p.price) || 0).toFixed(2)}</td>
                 <td className="px-4 py-2 text-right"><span className={p.stock_quantity <= p.min_stock ? 'text-warning font-medium' : ''}>{p.stock_quantity}</span></td>
                 <td className="px-4 py-2 text-muted-foreground text-xs">{p.expiry_date ? new Date(p.expiry_date).toLocaleDateString('pt-BR') : '-'}</td>
@@ -100,6 +104,7 @@ export default function ProdutosPage() {
             <div className="md:col-span-2 space-y-1"><Label>Nome *</Label><Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
             <div className="space-y-1"><Label>Código de Barras</Label><Input value={form.barcode} onChange={e => setForm(f => ({ ...f, barcode: e.target.value }))} /></div>
             <div className="space-y-1"><Label>Categoria</Label><Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v as ProductCategory }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Grupo de Comissão</Label><Select value={form.group_id || 'none'} onValueChange={v => setForm(f => ({ ...f, group_id: v === 'none' ? '' : v }))}><SelectTrigger><SelectValue placeholder="Sem grupo" /></SelectTrigger><SelectContent><SelectItem value="none">Sem grupo</SelectItem>{groups.map(g => <SelectItem key={g.id} value={g.id}>{g.name} ({(Number(g.commission_percent) || 0).toFixed(2)}%)</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1"><Label>Preço Venda (R$)</Label><Input type="number" step="0.01" value={form.price} onChange={e => setForm(f => ({ ...f, price: Number(e.target.value) }))} /></div>
             <div className="space-y-1"><Label>Preço Custo (R$)</Label><Input type="number" step="0.01" value={form.cost_price} onChange={e => setForm(f => ({ ...f, cost_price: Number(e.target.value) }))} /></div>
             <div className="space-y-1"><Label>Estoque Atual</Label><Input type="number" value={form.stock_quantity} onChange={e => setForm(f => ({ ...f, stock_quantity: Number(e.target.value) }))} /></div>

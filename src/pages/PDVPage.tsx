@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import MainLayout from '@/components/layouts/MainLayout';
 import { supabase } from '@/db/supabase';
+import { resolveCommissionPercent, commissionValue } from '@/lib/commissions';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -191,13 +192,25 @@ export default function PDVPage() {
   const hasControlled = cart.some(i => i.product.is_controlled);
   const hasCrediario = needsCrediario(splits);
 
+  const [allowOutOfStock, setAllowOutOfStock] = useState(() => localStorage.getItem('allow_out_of_stock_sales') !== 'false');
+  const [groupPercents, setGroupPercents] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    supabase.from('product_groups').select('id, commission_percent').eq('is_active', true).then(({ data }) => {
+      const map: Record<string, number> = {};
+      (data || []).forEach((g: { id: string; commission_percent: number }) => { map[g.id] = Number(g.commission_percent) || 0; });
+      setGroupPercents(map);
+    });
+  }, []);
+
   const searchProducts = async (q: string) => {
     if (!q.trim()) { setSearchResults([]); return; }
     const { data } = await supabase.from('products')
       .select('*').eq('is_active', true)
       .or(`name.ilike.%${q}%,barcode.ilike.%${q}%`)
-      .gt('stock_quantity', 0).order('name').limit(10);
-    setSearchResults(data || []);
+      .order('name').limit(10);
+    const rows = (data || []) as Product[];
+    setSearchResults(allowOutOfStock ? rows : rows.filter(p => (Number(p.stock_quantity) || 0) > 0));
   };
 
   const searchClients = async (q: string) => {
@@ -251,10 +264,14 @@ export default function PDVPage() {
     if (product.requires_prescription && !prescriptionId) {
       toast.warning('Este produto requer prescrição médica');
     }
+    if (!allowOutOfStock && (Number(product.stock_quantity) || 0) <= 0) {
+      toast.error('Produto sem estoque. Ative "Vender sem estoque" para incluir.');
+      return;
+    }
     setCart(prev => {
       const ex = prev.find(i => i.product.id === product.id);
       if (ex) {
-        if (ex.quantity >= product.stock_quantity) { toast.error('Estoque insuficiente'); return prev; }
+        if (!allowOutOfStock && ex.quantity >= product.stock_quantity) { toast.error('Estoque insuficiente'); return prev; }
         const qty = ex.quantity + 1;
         return prev.map(i => i.product.id === product.id
           ? { ...i, quantity: qty, total: qty * i.unit_price - i.discount } : i);
@@ -267,7 +284,8 @@ export default function PDVPage() {
   const updateQty = (id: string, delta: number) => {
     setCart(prev => prev.map(i => {
       if (i.product.id !== id) return i;
-      const qty = Math.max(1, Math.min(i.quantity + delta, i.product.stock_quantity));
+      const maxQty = allowOutOfStock ? Number.MAX_SAFE_INTEGER : i.product.stock_quantity;
+      const qty = Math.max(1, Math.min(i.quantity + delta, maxQty));
       return { ...i, quantity: qty, total: qty * i.unit_price - i.discount };
     }));
   };
@@ -351,12 +369,37 @@ export default function PDVPage() {
         );
       }
 
+      // Comissões por item (grupo do produto > comissão do vendedor)
+      const sellerPct = Number(profile?.commission_percent) || 0;
+      const itemCommissions = cart.map(i => {
+        const pct = resolveCommissionPercent(groupPercents[i.product.group_id || ''], sellerPct);
+        return { pct, value: commissionValue(i.total, pct) };
+      });
+      const totalCommission = itemCommissions.reduce((a, c) => a + c.value, 0);
+      const blendedPct = totalToPay > 0 ? Math.round((totalCommission / totalToPay) * 10000) / 100 : 0;
+
       // Sale items + stock
-      await supabase.from('sale_items').insert(cart.map(i => ({
+      await supabase.from('sale_items').insert(cart.map((i, idx) => ({
         sale_id: saleData!.id, product_id: i.product.id,
         quantity: i.quantity, unit_price: i.unit_price, discount: i.discount, total: i.total,
         is_controlled: i.product.is_controlled,
+        commission_percent: itemCommissions[idx].pct,
+        commission_value: itemCommissions[idx].value,
       })));
+
+      if (profile?.id) {
+        const now = new Date();
+        await supabase.from('commissions').insert({
+          seller_id: profile.id,
+          sale_id: saleData!.id,
+          sale_total: totalToPay,
+          commission_percent: blendedPct,
+          commission_value: totalCommission,
+          period_month: now.getMonth() + 1,
+          period_year: now.getFullYear(),
+          branch_id: profile.branch_id || null,
+        });
+      }
 
       for (const item of cart) {
         await supabase.from('products')
@@ -531,6 +574,21 @@ export default function PDVPage() {
                     onKeyDown={e => { if (e.key === 'Enter' && searchResults.length === 1) addToCart(searchResults[0]); }}
                   />
                 </div>
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="h-3.5 w-3.5 accent-primary"
+                      checked={allowOutOfStock}
+                      onChange={e => {
+                        setAllowOutOfStock(e.target.checked);
+                        localStorage.setItem('allow_out_of_stock_sales', String(e.target.checked));
+                      }}
+                    />
+                    Vender produtos sem estoque
+                  </label>
+                  {allowOutOfStock && <Badge variant="outline" className="text-xs text-warning border-warning">Modo sem estoque</Badge>}
+                </div>
                 {searchResults.length > 0 && (
                   <div className="mt-2 border rounded-md overflow-hidden">
                     {searchResults.map(p => (
@@ -540,7 +598,8 @@ export default function PDVPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium truncate">{p.name}</span>
                             {p.is_controlled && <Badge variant="destructive" className="text-xs px-1 py-0">Ctrl</Badge>}
-                            {p.stock_quantity <= p.min_stock && <Badge variant="outline" className="text-xs px-1 py-0 text-warning border-warning">Baixo</Badge>}
+                            {p.stock_quantity <= 0 && <Badge variant="destructive" className="text-xs px-1 py-0">Sem estoque</Badge>}
+                            {p.stock_quantity > 0 && p.stock_quantity <= p.min_stock && <Badge variant="outline" className="text-xs px-1 py-0 text-warning border-warning">Baixo</Badge>}
                           </div>
                           <span className="text-xs text-muted-foreground">Estoque: {p.stock_quantity}</span>
                         </div>
@@ -580,6 +639,7 @@ export default function PDVPage() {
                               <div className="flex items-center gap-1 flex-wrap">
                                 <span className="font-medium">{item.product.name}</span>
                                 {item.product.is_controlled && <Badge variant="destructive" className="text-xs px-1 py-0">Ctrl</Badge>}
+                                {item.product.stock_quantity <= 0 && <Badge variant="destructive" className="text-xs px-1 py-0">Sem Estoque</Badge>}
                               </div>
                             </td>
                             <td className="px-4 py-2">

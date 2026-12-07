@@ -42,6 +42,7 @@ const navItems: NavItem[] = [
     children: [
       { label: 'Clientes', path: '/clientes', icon: Users },
       { label: 'Produtos', path: '/produtos', icon: Package },
+      { label: 'Grupos de Produtos', path: '/grupos-produtos', icon: Package },
       { label: 'Fornecedores', path: '/fornecedores', icon: Truck },
       { label: 'Funcionários', path: '/funcionarios', icon: User },
       { label: 'Filiais', path: '/filiais', icon: Building2 },

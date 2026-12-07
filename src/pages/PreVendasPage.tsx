@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layouts/MainLayout';
 import { supabase } from '@/db/supabase';
@@ -19,6 +19,7 @@ import {
   ShoppingBag, Plus, RefreshCw, X, Edit, Trash2,
   CheckCircle, Clock, Ban, User, Search, ShoppingCart,
   PackagePlus, Minus, ArrowRight, MapPin, Home, Truck,
+  Keyboard, AlertTriangle,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -31,7 +32,7 @@ interface PreSaleItem {
   unit_price: number;
   discount: number;
   total: number;
-  product?: { id: string; name: string; price: number } | null;
+  product?: { id: string; name: string; price: number; stock_quantity?: number } | null;
 }
 
 interface ClientAddress {
@@ -77,6 +78,12 @@ export default function PreVendasPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('todos');
   const [search, setSearch] = useState('');
+  const [allowOutOfStock, setAllowOutOfStock] = useState(() => localStorage.getItem('allow_out_of_stock_sales') !== 'false');
+  const [quickQuery, setQuickQuery] = useState('');
+  const [quickResults, setQuickResults] = useState<Product[]>([]);
+  const quickRef = useRef<HTMLInputElement>(null);
+  const productSearchRef = useRef<HTMLInputElement>(null);
+  const saveRef = useRef<() => void>(() => {});
 
   // Form dialog
   const [showFormDialog, setShowFormDialog] = useState(false);
@@ -162,14 +169,31 @@ export default function PreVendasPage() {
       .from('products')
       .select('id, name, price, barcode, stock_quantity')
       .or(`name.ilike.%${q}%,barcode.ilike.%${q}%`)
-      .gt('stock_quantity', 0)
       .eq('is_active', true)
       .limit(8);
     if (error) { console.error('Erro ao buscar produtos:', error); return; }
-    setProductResults((data || []) as unknown as Product[]);
+    const rows = (data || []) as unknown as Product[];
+    setProductResults(allowOutOfStock ? rows : rows.filter(p => (Number(p.stock_quantity) || 0) > 0));
+  };
+
+  const quickSearch = async (q: string) => {
+    setQuickQuery(q);
+    if (!q.trim()) { setQuickResults([]); return; }
+    const { data } = await supabase
+      .from('products')
+      .select('id, name, price, barcode, stock_quantity')
+      .or(`name.ilike.%${q}%,barcode.ilike.%${q}%`)
+      .eq('is_active', true)
+      .limit(8);
+    const rows = (data || []) as unknown as Product[];
+    setQuickResults(allowOutOfStock ? rows : rows.filter(p => (Number(p.stock_quantity) || 0) > 0));
   };
 
   const addItem = (product: Product) => {
+    if (!allowOutOfStock && (Number(product.stock_quantity) || 0) <= 0) {
+      toast.error('Produto sem estoque. Ative "Permitir sem estoque" para incluir.');
+      return;
+    }
     setFormItems(prev => {
       const exists = prev.find(i => i.product_id === product.id);
       if (exists) {
@@ -184,11 +208,12 @@ export default function PreVendasPage() {
         unit_price: product.price,
         discount: 0,
         total: product.price,
-        product: { id: product.id, name: product.name, price: product.price },
+        product: { id: product.id, name: product.name, price: product.price, stock_quantity: product.stock_quantity },
       }];
     });
     setProductQuery('');
     setProductResults([]);
+    productSearchRef.current?.focus();
   };
 
   const changeQty = (productId: string, delta: number) => {
@@ -205,10 +230,17 @@ export default function PreVendasPage() {
     setFormItems(prev => prev.filter(i => i.product_id !== productId));
   };
 
-  const openNew = () => {
+  const openNew = (product?: Product) => {
     setEditingId(null);
     setFormNotes('');
-    setFormItems([]);
+    setFormItems(product ? [{
+      product_id: product.id,
+      quantity: 1,
+      unit_price: product.price,
+      discount: 0,
+      total: product.price,
+      product: { id: product.id, name: product.name, price: product.price, stock_quantity: product.stock_quantity },
+    }] : []);
     setFormClient(null);
     setClientQuery('');
     setFormTeleentrega(false);
@@ -218,6 +250,12 @@ export default function PreVendasPage() {
     setFormShowNewAddress(false);
     setFormNewAddr({ street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zip_code: '' });
     setShowFormDialog(true);
+  };
+
+  const startWithProduct = (p: Product) => {
+    setQuickQuery('');
+    setQuickResults([]);
+    openNew(p);
   };
 
   const openEdit = async (ps: PreSale) => {
@@ -306,6 +344,26 @@ export default function PreVendasPage() {
     }
   };
 
+  useEffect(() => { saveRef.current = savePreSale; });
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'F1') { e.preventDefault(); openNew(); }
+      else if (e.key === 'F2') { e.preventDefault(); if (showFormDialog) setFormTeleentrega(v => !v); }
+      else if (e.key === 'F3') { e.preventDefault(); if (showFormDialog && !saving) saveRef.current(); }
+      else if (e.key === 'Escape') { if (showFormDialog) setShowFormDialog(false); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [showFormDialog, saving]);
+
+  useEffect(() => {
+    if (showFormDialog) {
+      const t = setTimeout(() => productSearchRef.current?.focus(), 120);
+      return () => clearTimeout(t);
+    }
+  }, [showFormDialog]);
+
   const cancelPreSale = async (id: string) => {
     await supabase.from('pre_sales').update({ status: 'cancelada' }).eq('id', id);
     toast.success('Pré-venda cancelada');
@@ -373,11 +431,55 @@ export default function PreVendasPage() {
             <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={loadPreSales}>
               <RefreshCw className="w-3 h-3" /> Atualizar
             </Button>
-            <Button size="sm" className="h-8 gap-1 text-xs" onClick={openNew}>
+            <Button size="sm" className="h-8 gap-1 text-xs" onClick={() => openNew()}>
               <Plus className="w-3 h-3" /> Nova Pré-Venda
             </Button>
           </div>
         </div>
+
+        {/* Busca rápida de produtos */}
+        <Card>
+          <CardContent className="p-3 space-y-2">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Input
+                ref={quickRef}
+                autoFocus
+                className="pl-9 h-10"
+                placeholder="Buscar produto por nome ou código de barras para iniciar uma pré-venda..."
+                value={quickQuery}
+                onChange={e => quickSearch(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && quickResults.length === 1) startWithProduct(quickResults[0]); }}
+              />
+            </div>
+            {quickResults.length > 0 && (
+              <div className="border rounded-md overflow-hidden">
+                {quickResults.map(p => (
+                  <button key={p.id} onMouseDown={e => { e.preventDefault(); startWithProduct(p); }}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-muted border-b last:border-0 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium truncate block">{p.name}</span>
+                      <span className="text-xs text-muted-foreground">Estoque: {p.stock_quantity}</span>
+                    </span>
+                    <span className="font-bold text-primary shrink-0">R$ {(Number(p.price) || 0).toFixed(2)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1"><Keyboard className="w-3.5 h-3.5" />Atalhos:</span>
+              <kbd className="px-1.5 py-0.5 rounded border bg-muted font-mono">F1</kbd> Nova
+              <kbd className="px-1.5 py-0.5 rounded border bg-muted font-mono">F2</kbd> Tele-entrega
+              <kbd className="px-1.5 py-0.5 rounded border bg-muted font-mono">F3</kbd> Salvar
+              <kbd className="px-1.5 py-0.5 rounded border bg-muted font-mono">Esc</kbd> Fechar
+              <label className="flex items-center gap-1.5 ml-auto cursor-pointer">
+                <input type="checkbox" className="h-3.5 w-3.5 accent-primary" checked={allowOutOfStock}
+                  onChange={e => { setAllowOutOfStock(e.target.checked); localStorage.setItem('allow_out_of_stock_sales', String(e.target.checked)); }} />
+                Permitir sem estoque
+              </label>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Summary cards */}
         <div className="grid grid-cols-3 gap-3">
@@ -585,12 +687,20 @@ export default function PreVendasPage() {
 
               {/* Produtos */}
               <div className="space-y-1.5">
-                <label className="text-sm font-normal text-muted-foreground flex items-center gap-1">
-                  <PackagePlus className="w-3.5 h-3.5" /> Adicionar Produto
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-sm font-normal text-muted-foreground flex items-center gap-1">
+                    <PackagePlus className="w-3.5 h-3.5" /> Adicionar Produto
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                    <input type="checkbox" className="h-3.5 w-3.5 accent-primary" checked={allowOutOfStock}
+                      onChange={e => { setAllowOutOfStock(e.target.checked); localStorage.setItem('allow_out_of_stock_sales', String(e.target.checked)); }} />
+                    Permitir sem estoque
+                  </label>
+                </div>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
+                    ref={productSearchRef}
                     className="h-9 pl-8 text-sm"
                     placeholder="Buscar por nome ou código de barras..."
                     value={productQuery}
@@ -602,8 +712,14 @@ export default function PreVendasPage() {
                         <button key={p.id}
                           className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors flex justify-between items-center gap-2"
                           onMouseDown={e => { e.preventDefault(); addItem(p); }}>
-                          <span className="font-medium truncate">{p.name}</span>
-                          <span className="text-xs text-muted-foreground shrink-0">R$ {(Number(p.price) || 0).toFixed(2)}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="font-medium truncate block">{p.name}</span>
+                            <span className="text-xs text-muted-foreground">Estoque: {p.stock_quantity}</span>
+                          </span>
+                          <span className="flex items-center gap-2 shrink-0">
+                            {p.stock_quantity <= 0 && <span className="text-xs text-destructive font-medium">Sem estoque</span>}
+                            <span className="text-xs text-muted-foreground">R$ {(Number(p.price) || 0).toFixed(2)}</span>
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -623,7 +739,12 @@ export default function PreVendasPage() {
                       <div key={item.product_id} className="px-3 py-2 flex items-center gap-3">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">{item.product?.name}</p>
-                          <p className="text-xs text-muted-foreground">R$ {(Number(item.unit_price) || 0).toFixed(2)} / un</p>
+                          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            R$ {(Number(item.unit_price) || 0).toFixed(2)} / un
+                            {item.product?.stock_quantity !== undefined && item.product.stock_quantity <= 0 && (
+                              <Badge variant="destructive" className="text-xs px-1 py-0 gap-0.5"><AlertTriangle className="w-2.5 h-2.5" />Sem Estoque</Badge>
+                            )}
+                          </p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <Button variant="ghost" size="icon" className="h-6 w-6"
