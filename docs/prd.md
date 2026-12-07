@@ -6,7 +6,7 @@
 FarmaGestão - Sistema de Gestão de Farmácia
 
 ### 1.2 Descrição
-Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso via API e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV) com suporte a tele-entrega e múltiplos endereços por cliente, controle de estoque, integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, gestão de pré-vendas, programa de fidelidade e cashback, gestão de fornecedores e funcionários, controle de comissões, aplicativo para entregadores, exportação de backup de dados em JSON, dashboard analítico, telemedicina, manipulação, abertura/fechamento de caixa, conferência de caixa, crediário e contas a pagar. Acesso protegido por chave serial com validação online e operação offline até a data de expiração.
+Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso via API e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV) com suporte a tele-entrega e múltiplos endereços por cliente, controle de estoque, integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, gestão de pré-vendas, programa de fidelidade e cashback, gestão de fornecedores e funcionários, controle de comissões, aplicativo para entregadores, central de manutenção de dados com reparo automático de tabelas e backup/restauração em JSON, proteção global contra falhas de renderização, dashboard analítico, telemedicina, manipulação, abertura/fechamento de caixa, conferência de caixa, crediário e contas a pagar. Acesso protegido por chave serial com validação online e operação offline até a data de expiração.
 
 ## 2. Usuários e Cenários de Uso
 
@@ -22,13 +22,14 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 ### 2.2 Cenários Principais
 - Ativar o sistema pela primeira vez ou renovar licença expirada via chave serial validada pelo serviço de licenças
 - Copiar o endereço de acesso local no cabeçalho para abrir o sistema em terminais adicionais da rede
-- Realizar vendas no PDV com seleção de tele-entrega, vinculando e selecionando entre os múltiplos endereços cadastrados do cliente (Casa, Trabalho, Outro)
-- Cadastrar e gerenciar clientes com múltiplos endereços e identificação de endereço principal
+- Executar diagnóstico e reparo automático de tabelas na tela de configurações para sanear registros corrompidos e valores nulos
+- Realizar exportação e restauração completa de backup do banco de dados em formato .json
+- Recuperar a navegação por meio de tela amigável de erro com disparo direto do reparador de dados em falhas inesperadas
+- Realizar vendas no PDV com seleção de tele-entrega, vinculando e selecionando entre os múltiplos endereços cadastrados do cliente
 - Processar vendas com Farmácia Popular, Epharma, convênios e crediário
 - Controlar estoque, lotes e validade de medicamentos, transmitindo movimentações de controlados ao SNGPC
 - Emitir notas fiscais eletrônicas via SEFAZ e gerar DANFE em PDF
 - Abrir e fechar caixa com conferência cega e relatório de diferenças
-- Exportar backup completo dos dados do sistema em arquivo .json nas configurações
 
 ## 3. Estrutura de Páginas e Funcionalidades
 
@@ -37,6 +38,7 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 ```
 ├── Ativação de Licença (Bloqueio Inicial)
 ├── Cabeçalho Global (com Badge Acesso Terminais IP)
+├── Tela de Recuperação Global (Tratamento Amigável de Falhas)
 ├── Login/Registro
 ├── Dashboard Principal
 ├── PDV/Caixa
@@ -131,7 +133,10 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 │   ├── Exportação de Dados
 │   └── Relatórios Consolidados por Filial
 └── Configurações
-    ├── Backup de Dados (Download .json)
+    ├── Manutenção e Reparo de Dados
+    │   ├── Reparador de Tabelas e Diagnóstico
+    │   ├── Limpeza de Cache Local
+    │   └── Backup e Restauração (.json)
     ├── Integrações
     ├── Notificações
     ├── Contabilidade
@@ -157,16 +162,22 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Exibição da URL de origem do servidor/aplicação local
 - Botão de cópia rápida da URL para a área de transferência
 
-#### 3.2.3 Login/Registro
+#### 3.2.3 Tela de Recuperação Global (Tratamento Amigável de Falhas)
+- Captura global de erros inesperados de renderização em toda a aplicação
+- Exibição de mensagem amigável informando a ocorrência de instabilidade
+- Botão「Reparar Dados Agora」para executar a rotina de saneamento do banco e recarregar a interface
+- Botão「Voltar ao Início」para redirecionamento seguro à tela principal
+
+#### 3.2.4 Login/Registro
 - Login: autenticação de operadores por credenciais de acesso
 - Registro: criação de conta de novos operadores vinculados à farmácia
 
-#### 3.2.4 Dashboard Principal
+#### 3.2.5 Dashboard Principal
 - Exibição de indicadores com tratamento defensivo de valores: vendas diárias, produtos próximos ao vencimento, estoque baixo e crediários em aberto
 - Gráficos de vendas, produtos mais vendidos e faturamento por filial
 - Alertas operacionais e previsão de demanda
 
-#### 3.2.5 PDV/Caixa
+#### 3.2.6 PDV/Caixa
 - Busca de produtos por código de barras, nome, categoria ou leitura de peso em balança
 - Gerenciamento de itens no carrinho com cálculo de totais monetários protegidos contra valores nulos/indefinidos
 - Identificação de cliente por CPF ou código
@@ -180,13 +191,13 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Cálculo automático de troco e limite de crédito do cliente com validação numérica
 - Emissão de NF-e e impressão de cupom fiscal formatado
 
-#### 3.2.6 Pré-Vendas
+#### 3.2.7 Pré-Vendas
 - Listagem de orçamentos e pré-vendas com finalização garantida do estado de carregamento em qualquer cenário de consulta
 - Criação e edição de pré-vendas com adição/remoção de produtos e notas
 - Botão「Finalizar no PDV」que transfere itens e cliente diretamente para o carrinho do PDV
 - Cancelamento e exclusão de orçamentos pendentes
 
-#### 3.2.7 Cadastros
+#### 3.2.8 Cadastros
 - Clientes:
   - Dados cadastrais completos (nome, CPF, telefone, e-mail, limite de crédito)
   - Gestão de múltiplos endereços por cliente: inclusão, edição e exclusão de endereços com rótulo (Casa, Trabalho, Outro, etc.) e marcação de endereço principal
@@ -200,44 +211,51 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Funcionários: dados pessoais, cargo, percentual de comissão e atribuição de perfil de acesso
 - Filiais: dados cadastrais e vinculação operacional
 
-#### 3.2.8 Vendas
+#### 3.2.9 Vendas
 - Histórico de Vendas: consulta detalhada, filtros por período e operador, garantia de término do estado de carregamento e cancelamento com justificativa
 - Crediário: acompanhamento de vendas parceladas e quitação
 - Vendas por Delivery: integração e acompanhamento de pedidos
 
-#### 3.2.9 Caixa
+#### 3.2.10 Caixa
 - Abertura de Caixa: registro de fundo de troco inicial e operador responsável
 - Fechamento de Caixa: conferência cega por forma de pagamento, cálculo de divergências (sobra/falta) com operações numéricas protegidas e registro de observações
 - Conferência de Caixa: relatórios históricos de fechamentos e exportação de dados
 
-#### 3.2.10 Financeiro
+#### 3.2.11 Financeiro
 - Contas a Receber (Crediário): listagem de parcelas, identificação de inadimplência, quitação e emissão de carnê em PDF
 - Contas a Pagar: lançamento categorizado, controle de vencimentos e relatório de fluxo de caixa
 - Formatação segura de valores monetários, juros e descontos em todas as listagens financeiras
 
-#### 3.2.11 Estoque
+#### 3.2.12 Estoque
 - Controle de Produtos: entradas, saídas, perdas e transferência entre filiais
 - Controle de Validade: alertas de produtos com vencimento em 30, 60 e 90 dias
 - Listagens e consultas de estoque com encerramento garantido de carregamento em filtros vazios
 - Pedidos de Compra: criação, envio a fornecedores e recebimento integrado ao estoque
 - Controle de Temperatura e Análise Preditiva de Demanda
 
-#### 3.2.12 Integrações de Saúde e Fiscais
+#### 3.2.13 Integrações de Saúde e Fiscais
 - SNGPC: credenciais, geração e transmissão de XML de entradas e saídas de controlados
 - Portal da Drogaria: sincronização de pedidos e importação de XML de notas fiscais de entrada
 - Epharma: consulta de elegibilidade do paciente e processamento de desconto
 - Farmácia Popular: validação de CPF, venda subsidiada e relatórios de reembolso
 - Notas Fiscais (SEFAZ): transmissão de NF-e, tratamento de rejeições com reenvio e geração de DANFE em PDF
 
-#### 3.2.13 Módulos Complementares
+#### 3.2.14 Módulos Complementares
 - Fidelidade e Cashback: configuração de regras, extratos e saldos monetários/pontos com formatação numérica protegida
 - Prescrições e Manipulação: registro de receitas, fórmulas magistrais e controle de produção
 - Telemedicina: agendamento de consultas e emissão de prescrição integrada
 - Entregas: atribuição de entregas para entregadores com tela dedicada de status e exibição do endereço de entrega selecionado no PDV
 - Relatórios: relatórios consolidados e exportações em PDF/Excel
 
-#### 3.2.14 Configurações
-- Backup de Dados: botão「Baixar Backup (.json)」que exporta todos os dados cadastrais e operacionais do sistema em formato JSON para download local
+#### 3.2.15 Configurações e Manutenção de Dados
+- Seção「Manutenção e Reparo」com card「Reparador de Tabelas e Diagnóstico」:
+  - Botão「Verificar e Reparar Banco de Dados」que executa varredura e saneamento de inconsistências
+  - Barra de progresso visual exibindo a evolução da verificação por tabela
+  - Relatório detalhado discriminando a quantidade de registros corrigidos nas tabelas: Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários
+  - Resumo de conclusão com contagem consolidada de normalizações
+  - Botão「Limpar Cache Local e Recarregar」para redefinir o armazenamento temporário local sem perda de registros persistidos
+  - Botão「Exportar Backup Completo (.json)」para download imediato do arquivo JSON estruturado
+  - Botão「Restaurar Backup (.json)」com seletor de arquivo local e confirmação para carregamento de dados no sistema
 - Integrações, Notificações, Balanças Eletrônicas e SEFAZ NF-e
 - Gestão de Perfis de Acesso (Administrador, Gerente, Vendedor/Caixa, Farmacêutico, Entregador)
 
@@ -250,23 +268,33 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 - Com o retorno positivo da validação, os dados são salvos localmente e o sistema é desbloqueado
 - O sistema permite operação offline contínua enquanto a data atual for menor ou igual à data de expiração gravada
 
-### 4.2 Gestão de Endereços e Tele-entrega no PDV
+### 4.2 Saneamento e Reparo de Dados Automático
+- A rotina de reparo percorre sequencialmente as tabelas Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários
+- Tratamento de campos numéricos:
+  - Em Clientes: `loyalty_points`, `cashback_balance`, `credit_limit`, `current_debt`, `total_spent`, `discount_percent` com valor nulo, indefinido, NaN ou string vazia são substituídos por 0
+  - Em Produtos: `price`, `cost_price`, `stock_quantity`, `min_stock` com valor nulo, indefinido, NaN ou string vazia são substituídos por 0
+  - Em Vendas: `total`, `subtotal`, `discount` com valor nulo, indefinido, NaN ou string vazia são substituídos por 0
+- Tratamento de status e metadados:
+  - Campos de status nulos ou vazios são preenchidos com o valor padrão ativo (`active`)
+  - Indicadores booleanos nulos (como `is_active`) são ajustados para `true`
+  - Campos de data de criação nulos (`created_at`) são preenchidos com a data e hora do momento do reparo
+- Tratamento de integridade e identificadores:
+  - Registros sem chave identificadora (`id`) ou duplicados recebem novos identificadores únicos (UUID)
+- Ao término da execução, o sistema exibe o resumo com o total de registros ajustados por entidade
+
+### 4.3 Backup e Restauração de Dados
+- A exportação compila todos os registros das entidades do sistema em arquivo .json formatado para download
+- A restauração valida a estrutura do arquivo .json fornecido pelo usuário e atualiza a base de dados do sistema, notificando o resultado da operação
+
+### 4.4 Tratamento Global de Exceções
+- Falhas imprevistas em qualquer componente da aplicação acionam a tela amigável de recuperação em vez de interromper o funcionamento com tela em branco
+- A tela de recuperação permite disparar a rotina de reparo imediato dos dados antes de retornar ao fluxo normal de uso
+
+### 4.5 Gestão de Endereços e Tele-entrega no PDV
 - Todo cliente pode possuir múltiplos endereços cadastrados, cada um contendo logradouro, número, complemento, bairro, cidade, CEP, rótulo identificador (Casa, Trabalho, Outro) e status de endereço principal
 - Ao selecionar um cliente no PDV e marcar a opção de tele-entrega, o sistema recupera automaticamente todos os endereços vinculados e define o endereço principal como padrão inicial
 - O operador de caixa pode selecionar qualquer um dos outros endereços cadastrados para a entrega do pedido atual
 - O pedido de entrega registrado armazena explicitamente o endereço escolhido para visualização na gestão de entregas e despacho
-
-### 4.3 Integridade Numérica e Proteção contra Nulos
-- Todas as operações de formatação e exibição de campos numéricos (valores monetários, pontos de fidelidade, cashback, limites de crédito, saldos devedores, quantidades de estoque, troco e descontos) devem possuir tratamento defensivo para valores nulos ou indefinidos, utilizando zero como valor padrão de segurança
-- Cálculos de totais de venda, parcelamento e fechamento de caixa operam exclusivamente com valores numéricos normalizados
-
-### 4.4 Controle de Carregamento e Listagens Resilientes
-- Todas as operações de busca e listagem (Clientes, Produtos, Vendas, Estoque, Pré-Vendas) devem obrigatoriamente finalizar o estado de carregamento tanto em caso de sucesso quanto em falhas ou consultas com retorno vazio
-- As buscas por filtros parciais (nome, CPF, telefone, código de barras) devem recalcular e tratar a contagem de registros corretamente, evitando travamentos de paginação
-
-### 4.5 Exportação de Backup de Dados
-- O módulo de configurações disponibiliza a função de exportação de backup
-- Ao acionar「Baixar Backup (.json)」, o sistema compila os dados do sistema e gera um arquivo .json estruturado disponibilizado para download imediato no navegador do operador
 
 ### 4.6 Compartilhamento de Acesso para Terminais Locais
 - O cabeçalho exibe permanentemente o badge「Acesso Terminais (IP)」com a URL local do servidor/aplicação
@@ -284,31 +312,30 @@ Aplicação web para gestão completa de farmácia com controle de acesso por at
 |----------|------------|
 | Dispositivo sem licença ou licença expirada | Bloquear acesso e exibir tela de ativação de licença |
 | Chave serial inválida na API de validação | Exibir mensagem de erro informativa e manter sistema bloqueado |
-| Falha de conexão ao validar licença | Exibir aviso de erro de rede e permitir nova tentativa de ativação |
+| Erro inesperado de execução em tela | Exibir tela amigável de erro com opções de reparo automático de dados e retorno à tela inicial |
+| Registro com valores numéricos nulos ou corrompidos | Saneador atribui valor 0 e registra no relatório de reparo |
+| Registro sem identificador único (`id`) | Saneador gera UUID válido para o registro |
+| Arquivo de restauração .json inválido ou corrompido | Notificar formato incorreto e impedir a sobreposição de dados |
 | Cliente selecionado na tele-entrega sem endereço cadastrado | Emitir aviso e permitir cadastro rápido do endereço diretamente no PDV |
-| Cliente com endereço principal alterado | Atualizar a seleção padrão mantendo os demais endereços cadastrados |
 | Busca de clientes ou produtos sem correspondência | Exibir listagem vazia, finalizar estado de carregamento e manter paginação zerada |
-| Valor numérico ausente ou nulo em cálculo ou exibição | Aplicar valor padrão zero e formatar adequadamente sem travar a interface |
-| Falha ao gerar arquivo de backup | Exibir notificação de erro e permitir nova tentativa de exportação |
 | NF-e rejeitada pela SEFAZ | Exibir código do erro, permitir ajuste dos dados e reenvio |
 | Produto controlado sem prescrição associada | Bloquear inclusão do item no carrinho do PDV |
 
 ## 6. Critérios de Aceitação
 
 1. O sistema bloqueia o acesso e valida a chave serial na API `https://www.rdinformaticabh.online/api/validar`, liberando acesso após confirmação e salvando a validade localmente
-2. O cabeçalho global exibe o badge「Acesso Terminais (IP)」com a URL local e funcionalidade de cópia para a área de transferência
-3. Na tela de Clientes, o usuário cadastra, edita e exclui múltiplos endereços com rótulos (Casa, Trabalho, Outro) e define um endereço principal
-4. Ao selecionar um cliente e marcar tele-entrega no PDV, os endereços do cliente são carregados automaticamente com o principal pré-selecionado, permitindo alternar entre os endereços cadastrados
-5. Todos os campos numéricos e monetários (PDV, Clientes, Produtos, Vendas, Financeiro, Pontos e Cashback) são exibidos corretamente mesmo na ausência de valor cadastrado, sem interrupção de execução
-6. As listagens e buscas de Clientes, Produtos, Vendas e Estoque concluem o estado de carregamento mesmo quando a consulta retornar nenhum resultado
-7. Na tela de Configurações, o usuário clica em「Baixar Backup (.json)」e recebe o arquivo .json estruturado para download
-8. O operador realiza abertura de caixa, venda completa no PDV com múltiplas formas de pagamento e fechamento com conferência cega
-9. A venda com medicamentos controlados valida os dados da receita médica e gera registros para o SNGPC
-10. A finalização da venda autorizada transmite a NF-e à SEFAZ e disponibiliza o DANFE em PDF
+2. Na aba de Manutenção e Reparo, o usuário clica em「Verificar e Reparar Banco de Dados」, visualiza a barra de progresso e recebe o relatório detalhado com a quantidade de correções efetuadas nas tabelas (Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários)
+3. Campos numéricos nulos, NaN ou indefinidos de Clientes, Produtos e Vendas são convertidos para 0 e registros sem ID recebem novos identificadores durante a rotina de saneamento
+4. O usuário clica em「Limpar Cache Local e Recarregar」e o sistema redefine os dados temporários recarregando a página sem apagar os dados gravados
+5. O usuário exporta o backup completo em arquivo .json e restaura a base a partir de um arquivo .json selecionado
+6. Em caso de erro não tratado em tela, a aplicação apresenta a tela amigável de recuperação com botões「Reparar Dados Agora」e「Voltar ao Início」
+7. Ao selecionar um cliente e marcar tele-entrega no PDV, os múltiplos endereços cadastrados são carregados com o principal selecionado, permitindo a troca para outro endereço do cliente
+8. O cabeçalho global exibe o badge「Acesso Terminais (IP)」com a URL local e funcionalidade de cópia para a área de transferência
+9. O operador realiza abertura de caixa, venda completa no PDV com múltiplas formas de pagamento e fechamento com conferência cega
+10. A finalização da venda de produtos controlados valida os dados da receita e gera registros para transmissão ao SNGPC e emissão de NF-e
 
 ## 7. Funcionalidades Não Implementadas Nesta Versão
 
-- Restauração automatizada de backup diretamente pela interface web
 - Gestão hospitalar e leitos integrados
 - Emissão de NFC-e com SAT Fiscal físico dedicado
 - Reconhecimento facial para autenticação de operadores

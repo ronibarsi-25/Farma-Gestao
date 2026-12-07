@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import MainLayout from '@/components/layouts/MainLayout';
 import { supabase } from '@/db/supabase';
 import { Button } from '@/components/ui/button';
@@ -7,34 +8,58 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Progress } from '@/components/ui/progress';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Settings, Bell, Plug, Download, Loader2 } from 'lucide-react';
+import {
+  Settings, Bell, Plug, Download, Upload, Loader2, Wrench, Eraser,
+  CheckCircle2, AlertTriangle, Database,
+} from 'lucide-react';
+import { REPAIR_STEPS, repairStep, fieldLabel, type RepairResult } from '@/lib/databaseRepair';
 
 interface ConfigData { key: string; value: string }
 
+const BACKUP_TABLES = [
+  'clients', 'client_addresses', 'products', 'suppliers', 'sales', 'sale_items',
+  'payment_splits', 'profiles', 'configurations', 'cash_registers', 'accounts_receivable',
+  'accounts_payable', 'credit_sales', 'credit_payments', 'prescriptions', 'deliveries',
+  'campaigns', 'campaign_products', 'cashback_rules', 'loyalty_rules', 'stock_movements',
+  'stock_entries', 'stock_entry_items', 'branches', 'pre_sales', 'pre_sale_items',
+  'purchase_orders', 'purchase_order_items', 'invoices', 'nfe_attempts', 'sngpc_entries',
+  'farmacia_popular_sales', 'epharma_sales', 'portal_drogaria_orders', 'catalog_orders',
+  'manipulation_formulas', 'manipulation_orders', 'telemedicine_appointments', 'time_clocks',
+  'timeclock_entries', 'training_modules', 'training_assignments', 'reverse_logistics',
+  'temperature_readings', 'health_plans', 'commissions', 'client_segments', 'chatbot_faqs',
+  'notification_templates', 'integration_settings', 'pickup_schedules', 'role_permissions',
+];
+
+const CACHE_KEEP_KEYS = ['app_license_key', 'app_license_expires', 'device_id'];
+
 export default function ConfiguracoesPage() {
+  const [searchParams] = useSearchParams();
   const [configs, setConfigs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [backupLoading, setBackupLoading] = useState(false);
+  const [tab, setTab] = useState(searchParams.get('tab') || 'integracoes');
+
+  const [repairing, setRepairing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [currentStep, setCurrentStep] = useState('');
+  const [results, setResults] = useState<RepairResult[]>([]);
+  const repairingRef = useRef(false);
+
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreProgress, setRestoreProgress] = useState(0);
+  const [restoreLog, setRestoreLog] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoRan = useRef(false);
 
   const downloadBackup = async () => {
     setBackupLoading(true);
     try {
-      const tables = [
-        'clients', 'client_addresses', 'products', 'suppliers', 'sales', 'sale_items',
-        'payment_splits', 'profiles', 'configurations', 'cash_registers', 'accounts_receivable',
-        'accounts_payable', 'credit_sales', 'credit_payments', 'prescriptions', 'deliveries',
-        'campaigns', 'campaign_products', 'cashback_rules', 'loyalty_rules', 'stock_movements',
-        'stock_entries', 'stock_entry_items', 'branches', 'pre_sales', 'pre_sale_items',
-        'purchase_orders', 'purchase_order_items', 'invoices', 'nfe_attempts', 'sngpc_entries',
-        'farmacia_popular_sales', 'epharma_sales', 'portal_drogaria_orders', 'catalog_orders',
-        'manipulation_formulas', 'manipulation_orders', 'telemedicine_appointments', 'time_clocks',
-        'timeclock_entries', 'training_modules', 'training_assignments', 'reverse_logistics',
-        'temperature_readings', 'health_plans', 'commissions', 'client_segments', 'chatbot_faqs',
-        'notification_templates', 'integration_settings', 'pickup_schedules', 'role_permissions',
-      ];
       const dataMap: Record<string, unknown> = {};
-      for (const table of tables) {
+      for (const table of BACKUP_TABLES) {
         const { data, error } = await supabase.from(table).select('*').limit(5000);
         dataMap[table] = error ? { error: error.message } : (data ?? []);
       }
@@ -52,11 +77,97 @@ export default function ConfiguracoesPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success('Backup gerado com sucesso!');
+      toast.success('Backup completo gerado com sucesso!');
     } catch {
       toast.error('Erro ao gerar backup. Tente novamente.');
     } finally {
       setBackupLoading(false);
+    }
+  };
+
+  const runRepair = useCallback(async () => {
+    if (repairingRef.current) return;
+    repairingRef.current = true;
+    setRepairing(true);
+    setResults([]);
+    setProgress(0);
+    const acc: RepairResult[] = [];
+    try {
+      for (let i = 0; i < REPAIR_STEPS.length; i++) {
+        const step = REPAIR_STEPS[i];
+        setCurrentStep(step.label);
+        const res = await repairStep(step);
+        acc.push(res);
+        setResults([...acc]);
+        setProgress(Math.round(((i + 1) / REPAIR_STEPS.length) * 100));
+      }
+      const total = acc.reduce((s, r) => s + r.total, 0);
+      const failed = acc.filter(r => r.error).length;
+      if (failed > 0) toast.warning(`Reparo concluído com ${failed} tabela(s) com falha.`);
+      else toast.success(`Reparo concluído: ${total} registro(s) normalizado(s).`);
+    } finally {
+      repairingRef.current = false;
+      setRepairing(false);
+      setCurrentStep('');
+    }
+  }, []);
+
+  const clearCache = () => {
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (CACHE_KEEP_KEYS.includes(k) || k.startsWith('sb-')) return;
+        localStorage.removeItem(k);
+      });
+      sessionStorage.clear();
+      toast.success('Cache local limpo. Recarregando o sistema...');
+      setTimeout(() => window.location.reload(), 700);
+    } catch {
+      toast.error('Não foi possível limpar o cache local.');
+    }
+  };
+
+  const handleRestore = async (file: File) => {
+    setRestoring(true);
+    setRestoreProgress(0);
+    setRestoreLog([]);
+    const log: string[] = [];
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const tables = parsed?.tables;
+      if (!tables || typeof tables !== 'object') {
+        throw new Error('Arquivo inválido: estrutura "tables" não encontrada.');
+      }
+      const available = BACKUP_TABLES.filter(t => Array.isArray(tables[t]) && tables[t].length > 0);
+      if (available.length === 0) throw new Error('O arquivo não contém registros para restaurar.');
+
+      let done = 0;
+      for (const table of available) {
+        const rows = tables[table] as Record<string, unknown>[];
+        let tableOk = true;
+        for (let i = 0; i < rows.length; i += 200) {
+          const batch = rows.slice(i, i + 200);
+          const { error } = await supabase.from(table).upsert(batch);
+          if (error) {
+            log.push(`✗ ${table}: ${error.message}`);
+            tableOk = false;
+            break;
+          }
+        }
+        if (tableOk) log.push(`✓ ${table}: ${rows.length} registro(s)`);
+        done++;
+        setRestoreProgress(Math.round((done / available.length) * 100));
+        setRestoreLog([...log]);
+      }
+
+      const failures = log.filter(l => l.startsWith('✗')).length;
+      if (failures > 0) toast.warning(`Restauração concluída com ${failures} tabela(s) com falha.`);
+      else toast.success('Backup restaurado com sucesso!');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Erro ao restaurar backup');
+    } finally {
+      setRestoring(false);
+      setRestoreFile(null);
     }
   };
 
@@ -67,6 +178,14 @@ export default function ConfiguracoesPage() {
     setConfigs(map);
   };
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (searchParams.get('reparar') === '1' && !autoRan.current) {
+      autoRan.current = true;
+      setTab('manutencao');
+      runRepair();
+    }
+  }, [searchParams, runRepair]);
 
   const set = (key: string, value: string) => setConfigs(c => ({ ...c, [key]: value }));
 
@@ -81,12 +200,24 @@ export default function ConfiguracoesPage() {
     setLoading(false);
   };
 
+  const repairSummary = (() => {
+    const parts = results.filter(r => r.total > 0).map(r => `${r.total} registro(s) de ${r.label.toLowerCase()}`);
+    return parts.length > 0
+      ? `${parts.join(', ')} normalizados com sucesso.`
+      : 'Nenhuma inconsistência encontrada — banco de dados íntegro.';
+  })();
+
   return (
     <MainLayout>
       <div className="space-y-4">
         <h1 className="text-xl font-bold flex items-center gap-2"><Settings className="w-5 h-5 text-primary" />Configurações</h1>
-        <Tabs defaultValue="integracoes">
-          <TabsList><TabsTrigger value="integracoes">Integrações</TabsTrigger><TabsTrigger value="notificacoes">Notificações</TabsTrigger><TabsTrigger value="farmacia">Farmácia</TabsTrigger><TabsTrigger value="backup">Backup</TabsTrigger></TabsList>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="flex-wrap h-auto">
+            <TabsTrigger value="integracoes">Integrações</TabsTrigger>
+            <TabsTrigger value="notificacoes">Notificações</TabsTrigger>
+            <TabsTrigger value="farmacia">Farmácia</TabsTrigger>
+            <TabsTrigger value="manutencao">Manutenção e Reparo</TabsTrigger>
+          </TabsList>
 
           <TabsContent value="integracoes">
             <div className="space-y-4">
@@ -165,27 +296,132 @@ export default function ConfiguracoesPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="backup">
+          <TabsContent value="manutencao">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <Download className="w-4 h-4" />Backup de Dados
+                  <Wrench className="w-4 h-4" />Reparador de Tabelas e Diagnóstico
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground text-pretty">
-                  Exporte todos os dados do sistema (clientes, endereços, produtos, vendas,
-                  financeiro, estoque e configurações) em um arquivo .json para guardar em local seguro.
+                  Varre as tabelas de Clientes, Produtos, Vendas, Pré-Vendas, Caixa, Estoque e Usuários,
+                  corrigindo campos numéricos nulos ou inválidos (preenchendo com 0), status vazios,
+                  indicadores de ativação e datas de criação ausentes.
                 </p>
-                <Button size="sm" className="gap-2" onClick={downloadBackup} disabled={backupLoading}>
-                  {backupLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  {backupLoading ? 'Gerando backup...' : 'Baixar Backup (.json)'}
+
+                <Button className="gap-2 w-full md:w-auto" onClick={runRepair} disabled={repairing}>
+                  {repairing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
+                  {repairing ? `Verificando ${currentStep}...` : 'Verificar e Reparar Banco de Dados'}
                 </Button>
+
+                {(repairing || results.length > 0) && (
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <Progress value={progress} className="h-2" />
+                      <p className="text-xs text-muted-foreground">{progress}% concluído</p>
+                    </div>
+                    <div className="space-y-2">
+                      {results.map(r => (
+                        <div key={r.table} className="flex items-start gap-2 text-sm">
+                          {r.error
+                            ? <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />
+                            : <CheckCircle2 className="w-4 h-4 text-success mt-0.5 shrink-0" />}
+                          <div className="min-w-0">
+                            <p className="font-medium">
+                              {r.label}{' '}
+                              <span className="text-muted-foreground font-normal">
+                                — {r.error ? r.error : `${r.total} registro(s) normalizado(s)`}
+                              </span>
+                            </p>
+                            {!r.error && r.total > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {Object.entries(r.details).filter(([, v]) => v > 0).map(([k, v]) => (
+                                  <span key={k} className="text-xs bg-muted rounded px-1.5 py-0.5">{fieldLabel(k)}: {v}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {!repairing && results.length === REPAIR_STEPS.length && (
+                      <div className="rounded-lg border bg-muted/50 p-3">
+                        <p className="text-sm font-medium">Reparo concluído</p>
+                        <p className="text-sm text-muted-foreground text-pretty">{repairSummary}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="border-t pt-4 space-y-3">
+                  <p className="text-sm font-medium">Manutenção e Backup</p>
+                  <div className="flex flex-col md:flex-row md:flex-wrap gap-2">
+                    <Button variant="outline" className="gap-2" onClick={clearCache}>
+                      <Eraser className="w-4 h-4" />Limpar Cache Local e Recarregar
+                    </Button>
+                    <Button variant="outline" className="gap-2" onClick={downloadBackup} disabled={backupLoading}>
+                      {backupLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                      {backupLoading ? 'Gerando backup...' : 'Exportar Backup Completo (.json)'}
+                    </Button>
+                    <Button variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()} disabled={restoring}>
+                      {restoring ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                      {restoring ? 'Restaurando...' : 'Restaurar Backup (.json)'}
+                    </Button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={e => {
+                        const f = e.target.files?.[0];
+                        if (f) setRestoreFile(f);
+                        e.target.value = '';
+                      }}
+                    />
+                  </div>
+
+                  {restoring && (
+                    <div className="space-y-1">
+                      <Progress value={restoreProgress} className="h-2" />
+                      <p className="text-xs text-muted-foreground">{restoreProgress}% restaurado</p>
+                    </div>
+                  )}
+                  {restoreLog.length > 0 && (
+                    <div className="max-h-40 overflow-y-auto rounded-md border bg-muted/40 p-2 space-y-0.5">
+                      {restoreLog.map((line, i) => (
+                        <p key={i} className={`text-xs break-words ${line.startsWith('✗') ? 'text-destructive' : 'text-muted-foreground'}`}>{line}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
       </div>
+
+      <AlertDialog open={!!restoreFile} onOpenChange={o => { if (!o && !restoring) setRestoreFile(null); }}>
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] md:max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restaurar backup?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O arquivo <strong>{restoreFile?.name}</strong> será importado para o banco de dados.
+              Registros com o mesmo ID serão atualizados e novos serão inseridos.
+              Recomendamos exportar um backup atual antes de continuar.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={restoring}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={restoring}
+              onClick={() => { if (restoreFile) handleRestore(restoreFile); }}
+            >
+              {restoring ? 'Restaurando...' : 'Restaurar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </MainLayout>
   );
 }

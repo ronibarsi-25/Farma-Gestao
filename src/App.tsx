@@ -4,6 +4,7 @@ import IntersectObserver from '@/components/common/IntersectObserver';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { RouteGuard } from '@/components/common/RouteGuard';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import LicenseScreen, {
   LICENSE_EXPIRES_STORAGE,
   LICENSE_KEY_STORAGE,
@@ -29,23 +30,25 @@ const App: React.FC = () => {
 
   return (
     <>
-      {licensed ? (
-        <Router>
-          <AuthProvider>
-            <RouteGuard>
-              <IntersectObserver />
-              <Routes>
-                {routes.map((route, index) => (
-                  <Route key={index} path={route.path} element={route.element} />
-                ))}
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
-            </RouteGuard>
-          </AuthProvider>
-        </Router>
-      ) : (
-        <LicenseScreen onActivated={handleActivated} />
-      )}
+      <ErrorBoundary>
+        {licensed ? (
+          <Router>
+            <AuthProvider>
+              <RouteGuard>
+                <IntersectObserver />
+                <Routes>
+                  {routes.map((route, index) => (
+                    <Route key={index} path={route.path} element={route.element} />
+                  ))}
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </RouteGuard>
+            </AuthProvider>
+          </Router>
+        ) : (
+          <LicenseScreen onActivated={handleActivated} />
+        )}
+      </ErrorBoundary>
       <Toaster richColors position="top-right" />
     </>
   );
