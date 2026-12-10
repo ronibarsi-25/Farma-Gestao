@@ -19,7 +19,8 @@ import {
   BarChart3, Settings, ChevronDown, ChevronRight, Menu, FlaskConical,
   Thermometer, TrendingUp, TrendingDown, Shield, Banknote, Building2, LogOut, User,
   Activity, Receipt, HeartPulse, ScrollText, ShoppingBag, Heart, KeyRound,
-  UploadCloud, LockOpen, PackagePlus, Copy, Check, Monitor
+  UploadCloud, LockOpen, PackagePlus, Copy, Check, Monitor,
+  Landmark,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -89,6 +90,7 @@ const navItems: NavItem[] = [
       { label: 'Portal da Drogaria', path: '/portal-drogaria', icon: ShoppingBag },
       { label: 'Epharma', path: '/epharma', icon: Pill },
       { label: 'Farmácia Popular', path: '/farmacia-popular', icon: Heart },
+      { label: 'Tributação 2027', path: '/tributacao', icon: Landmark },
     ]
   },
   {

@@ -93,6 +93,16 @@ export default function VendasPage() {
                 {selected.discount > 0 && <div className="flex justify-between text-success"><span>Desconto</span><span>- R$ {(Number(selected.discount) || 0).toFixed(2)}</span></div>}
                 <div className="flex justify-between font-bold"><span>Total</span><span>R$ {(Number(selected.total) || 0).toFixed(2)}</span></div>
               </div>
+              <div className="rounded-lg border bg-muted/40 p-3 text-xs space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-foreground">Tributos — Reforma {selected.tax_regime_year || ''}</span>
+                  <Badge variant="outline" className="text-[10px]">CBS + IBS + IS</Badge>
+                </div>
+                <div className="flex justify-between text-muted-foreground"><span>CBS</span><span>R$ {(Number(selected.cbs_total) || 0).toFixed(2)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>IBS</span><span>R$ {(Number(selected.ibs_total) || 0).toFixed(2)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>IS</span><span>R$ {(Number(selected.is_total) || 0).toFixed(2)}</span></div>
+                <div className="flex justify-between font-medium text-foreground border-t pt-1"><span>Total</span><span>R$ {((Number(selected.cbs_total) || 0) + (Number(selected.ibs_total) || 0) + (Number(selected.is_total) || 0)).toFixed(2)}</span></div>
+              </div>
             </div>
           </DialogContent>
         </Dialog>

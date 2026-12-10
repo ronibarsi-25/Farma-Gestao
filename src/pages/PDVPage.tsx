@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { Product, Client, CartItem } from '@/types';
 import CupomFiscal from '@/components/pdv/CupomFiscal';
+import { calcItemTax, loadTaxSettings, summarizeTaxes, DEFAULT_TAX_SETTINGS, type TaxSettings } from '@/lib/tax';
 
 interface ClientAddress {
   id: string;
@@ -119,10 +120,14 @@ export default function PDVPage() {
     change: number;
     clientName?: string | null;
     clientCpf?: string | null;
+    taxes: { cbs: number; ibs: number; is: number };
+    taxYear: number;
   }
   const [receipt, setReceipt] = useState<ReceiptSnapshot | null>(null);
+  const [taxSettings, setTaxSettings] = useState<TaxSettings>(DEFAULT_TAX_SETTINGS);
 
   useEffect(() => { searchRef.current?.focus(); }, []);
+  useEffect(() => { loadTaxSettings().then(setTaxSettings); }, []);
 
   // Verificar se caixa está aberto
   useEffect(() => {
@@ -338,6 +343,9 @@ export default function PDVPage() {
       const cashPaid = splits.find(s => s.method === 'dinheiro')?.amount || 0;
       const changeAmt = Math.max(0, cashPaid - totalToPay);
 
+      const itemTaxes = cart.map(i => calcItemTax(i.total, i.product, taxSettings));
+      const taxTotals = summarizeTaxes(itemTaxes);
+
       const { data: saleData, error: saleErr } = await supabase.from('sales').insert({
         sale_number: saleNumber,
         client_id: client?.id || null,
@@ -354,6 +362,10 @@ export default function PDVPage() {
         delivery_requested: teleentrega,
         delivery_address: teleentrega ? deliveryAddress : null,
         change_amount: changeAmt,
+        tax_regime_year: taxSettings.regimeYear,
+        cbs_total: taxTotals.cbs,
+        ibs_total: taxTotals.ibs,
+        is_total: taxTotals.is,
       }).select('id, sale_number').maybeSingle();
       if (saleErr) throw saleErr;
 
@@ -385,6 +397,14 @@ export default function PDVPage() {
         is_controlled: i.product.is_controlled,
         commission_percent: itemCommissions[idx].pct,
         commission_value: itemCommissions[idx].value,
+        tax_benefit: i.product.tax_benefit || 'integral',
+        cclass_trib: i.product.cclass_trib || null,
+        cbs_rate: itemTaxes[idx].cbsRate,
+        cbs_value: itemTaxes[idx].cbsValue,
+        ibs_rate: itemTaxes[idx].ibsRate,
+        ibs_value: itemTaxes[idx].ibsValue,
+        is_rate: itemTaxes[idx].isRate,
+        is_value: itemTaxes[idx].isValue,
       })));
 
       if (profile?.id) {
@@ -487,6 +507,8 @@ export default function PDVPage() {
         change: changeAmt,
         clientName: client?.name || null,
         clientCpf: client?.cpf || null,
+        taxes: taxTotals,
+        taxYear: taxSettings.regimeYear,
       });
       setReceiptOpen(true);
       setCart([]); setClient(null); setClientQuery('');
@@ -1041,6 +1063,8 @@ export default function PDVPage() {
           change={receipt.change}
           clientName={receipt.clientName}
           clientCpf={receipt.clientCpf}
+          taxes={receipt.taxes}
+          taxYear={receipt.taxYear}
         />
       )}
     </MainLayout>

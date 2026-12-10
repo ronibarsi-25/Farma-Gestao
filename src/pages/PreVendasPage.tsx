@@ -24,6 +24,7 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Product, Client } from '@/types';
+import { calcItemTax, loadTaxSettings, summarizeTaxes, DEFAULT_TAX_SETTINGS, type TaxSettings } from '@/lib/tax';
 
 interface PreSaleItem {
   id?: string;
@@ -32,7 +33,10 @@ interface PreSaleItem {
   unit_price: number;
   discount: number;
   total: number;
-  product?: { id: string; name: string; price: number; stock_quantity?: number } | null;
+  product?: {
+    id: string; name: string; price: number; stock_quantity?: number;
+    tax_benefit?: string; cclass_trib?: string; cbs_rate?: number; ibs_rate?: number; is_rate?: number;
+  } | null;
 }
 
 interface ClientAddress {
@@ -85,6 +89,8 @@ export default function PreVendasPage() {
   const productSearchRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<() => void>(() => {});
 
+  useEffect(() => { loadTaxSettings().then(setTaxSettings); }, []);
+
   // Form dialog
   const [showFormDialog, setShowFormDialog] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -93,6 +99,7 @@ export default function PreVendasPage() {
   // Form state
   const [formNotes, setFormNotes] = useState('');
   const [formItems, setFormItems] = useState<PreSaleItem[]>([]);
+  const [taxSettings, setTaxSettings] = useState<TaxSettings>(DEFAULT_TAX_SETTINGS);
   const [formClient, setFormClient] = useState<Client | null>(null);
   const [clientQuery, setClientQuery] = useState('');
   const [clientResults, setClientResults] = useState<Client[]>([]);
@@ -112,7 +119,7 @@ export default function PreVendasPage() {
     setLoading(true);
     const { data } = await supabase
       .from('pre_sales')
-      .select('*, client:clients(id, name), pre_sale_items(*, product:products(id, name, price))')
+      .select('*, client:clients(id, name), pre_sale_items(*, product:products(id, name, price, tax_benefit, cclass_trib, cbs_rate, ibs_rate, is_rate))')
       .order('created_at', { ascending: false })
       .limit(200);
     setPreSales((data || []) as PreSale[]);
@@ -167,7 +174,7 @@ export default function PreVendasPage() {
     if (!q.trim()) { setProductResults([]); return; }
     const { data, error } = await supabase
       .from('products')
-      .select('id, name, price, barcode, stock_quantity')
+      .select('id, name, price, barcode, stock_quantity, tax_benefit, cclass_trib, cbs_rate, ibs_rate, is_rate')
       .or(`name.ilike.%${q}%,barcode.ilike.%${q}%`)
       .eq('is_active', true)
       .limit(8);
@@ -181,7 +188,7 @@ export default function PreVendasPage() {
     if (!q.trim()) { setQuickResults([]); return; }
     const { data } = await supabase
       .from('products')
-      .select('id, name, price, barcode, stock_quantity')
+      .select('id, name, price, barcode, stock_quantity, tax_benefit, cclass_trib, cbs_rate, ibs_rate, is_rate')
       .or(`name.ilike.%${q}%,barcode.ilike.%${q}%`)
       .eq('is_active', true)
       .limit(8);
@@ -322,14 +329,25 @@ export default function PreVendasPage() {
         preSaleId = data.id;
       }
 
-      const itemsToInsert = formItems.map(i => ({
-        pre_sale_id: preSaleId!,
-        product_id: i.product_id,
-        quantity: i.quantity,
-        unit_price: i.unit_price,
-        discount: i.discount,
-        total: i.total,
-      }));
+      const itemsToInsert = formItems.map(i => {
+        const t = calcItemTax(i.total, i.product || {}, taxSettings);
+        return {
+          pre_sale_id: preSaleId!,
+          product_id: i.product_id,
+          quantity: i.quantity,
+          unit_price: i.unit_price,
+          discount: i.discount,
+          total: i.total,
+          tax_benefit: i.product?.tax_benefit || 'integral',
+          cclass_trib: i.product?.cclass_trib || null,
+          cbs_rate: t.cbsRate,
+          cbs_value: t.cbsValue,
+          ibs_rate: t.ibsRate,
+          ibs_value: t.ibsValue,
+          is_rate: t.isRate,
+          is_value: t.isValue,
+        };
+      });
       const { error: itemsErr } = await supabase.from('pre_sale_items').insert(itemsToInsert);
       if (itemsErr) throw itemsErr;
 
@@ -417,6 +435,7 @@ export default function PreVendasPage() {
     cancelada: preSales.filter(p => p.status === 'cancelada').length,
   };
   const formTotal = formItems.reduce((a, i) => a + i.total, 0);
+  const formTaxTotals = summarizeTaxes(formItems.map(i => calcItemTax(i.total, i.product || {}, taxSettings)));
 
   return (
     <MainLayout>
@@ -926,9 +945,15 @@ export default function PreVendasPage() {
               </div>
 
               {formItems.length > 0 && (
-                <div className="flex justify-between text-sm font-semibold bg-muted/40 rounded-md px-3 py-2">
-                  <span>Total da pré-venda</span>
-                  <span>R$ {(Number(formTotal) || 0).toFixed(2)}</span>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-sm font-semibold bg-muted/40 rounded-md px-3 py-2">
+                    <span>Total da pré-venda</span>
+                    <span>R$ {(Number(formTotal) || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground px-3">
+                    <span>Tributos estimados (CBS {formTaxTotals.cbs.toFixed(2)} · IBS {formTaxTotals.ibs.toFixed(2)} · IS {formTaxTotals.is.toFixed(2)})</span>
+                    <span>R$ {(formTaxTotals.cbs + formTaxTotals.ibs + formTaxTotals.is).toFixed(2)}</span>
+                  </div>
                 </div>
               )}
             </div>

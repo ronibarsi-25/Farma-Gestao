@@ -181,6 +181,11 @@ export interface Product {
   batch_number?: string;
   branch_id?: string;
   is_active: boolean;
+  tax_benefit?: string;
+  cclass_trib?: string;
+  cbs_rate?: number;
+  ibs_rate?: number;
+  is_rate?: number;
   created_at: string;
   updated_at: string;
   supplier?: Supplier;
@@ -209,6 +214,14 @@ export interface SaleItem {
   discount: number;
   total: number;
   is_controlled: boolean;
+  tax_benefit?: string;
+  cclass_trib?: string;
+  cbs_rate?: number;
+  cbs_value?: number;
+  ibs_rate?: number;
+  ibs_value?: number;
+  is_rate?: number;
+  is_value?: number;
   created_at: string;
   product?: Product;
 }
@@ -234,6 +247,10 @@ export interface Sale {
   nfe_number?: string;
   nfe_xml_url?: string;
   sngpc_sent: boolean;
+  tax_regime_year?: number;
+  cbs_total?: number;
+  ibs_total?: number;
+  is_total?: number;
   delivery_id?: string;
   notes?: string;
   created_at: string;

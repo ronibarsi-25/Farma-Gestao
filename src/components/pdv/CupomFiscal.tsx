@@ -46,6 +46,8 @@ interface CupomFiscalProps {
   change: number;
   clientName?: string | null;
   clientCpf?: string | null;
+  taxes?: { cbs: number; ibs: number; is: number };
+  taxYear?: number;
   branchName?: string;
   branchCnpj?: string;
   branchAddress?: string;
@@ -55,7 +57,7 @@ interface CupomFiscalProps {
 export default function CupomFiscal({
   open, onClose, saleNumber, saleDate, items, splits,
   subtotal, discount, total, change,
-  clientName, clientCpf,
+  clientName, clientCpf, taxes, taxYear,
   branchName: branchNameProp,
   branchCnpj: branchCnpjProp,
   branchAddress: branchAddressProp,
@@ -200,6 +202,21 @@ export default function CupomFiscal({
               <div className="row total-row" style={{ fontSize: 13 }}><span>TOTAL</span><span>R$ {(Number(total) || 0).toFixed(2)}</span></div>
             </div>
             <div className="divider" />
+
+            {/* Tributos da Reforma */}
+            {taxes && (
+              <>
+                <div className="section" style={{ fontSize: 10 }}>
+                  <div className="bold" style={{ marginBottom: 3 }}>TRIBUTOS — REFORMA {taxYear || ''}</div>
+                  <div className="row"><span>CBS</span><span>R$ {(Number(taxes.cbs) || 0).toFixed(2)}</span></div>
+                  <div className="row"><span>IBS</span><span>R$ {(Number(taxes.ibs) || 0).toFixed(2)}</span></div>
+                  <div className="row"><span>IS</span><span>R$ {(Number(taxes.is) || 0).toFixed(2)}</span></div>
+                  <div className="row bold"><span>Total tributos</span><span>R$ {((Number(taxes.cbs) || 0) + (Number(taxes.ibs) || 0) + (Number(taxes.is) || 0)).toFixed(2)}</span></div>
+                  <div style={{ marginTop: 3, color: '#333' }}>Valores informativos para NFC-e / NF-e.</div>
+                </div>
+                <div className="divider" />
+              </>
+            )}
 
             {/* Pagamento */}
             <div className="section" style={{ fontSize: 11 }}>

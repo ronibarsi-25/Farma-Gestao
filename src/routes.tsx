@@ -44,6 +44,7 @@ import ContasPagarPage from './pages/ContasPagarPage';
 import EntradaMercadoriasPage from './pages/EntradaMercadoriasPage';
 import ImportacaoPage from './pages/ImportacaoPage';
 import GruposProdutosPage from './pages/GruposProdutosPage';
+import TributacaoPage from './pages/TributacaoPage';
 
 export interface RouteConfig {
   name: string;
@@ -110,6 +111,7 @@ export const routes: RouteConfig[] = [
   { name: 'Chatbot', path: '/chatbot', element: <ChatbotPage /> },
   { name: 'Importação de Dados', path: '/importacao', element: <ImportacaoPage /> },
   { name: 'Relatórios', path: '/relatorios', element: <RelatoriosPage /> },
+  { name: 'Tributação / Reforma 2027', path: '/tributacao', element: <TributacaoPage /> },
   { name: 'Configurações', path: '/configuracoes', element: <ConfiguracoesPage /> },
   { name: 'Perfis de Acesso', path: '/perfis-acesso', element: <PerfisAcessoPage /> },
 ];
