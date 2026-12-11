@@ -4,3 +4,4 @@
 20261210113150_add_tax_reform.sql
 20261211162358_add_digifarma_modules.sql
 20261211164109_fix_security_findings.sql
+20261211231050_add_presale_quote_tracking.sql

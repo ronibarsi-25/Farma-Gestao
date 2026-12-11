@@ -6,7 +6,7 @@
 FarmaGestão - Sistema de Gestão de Farmácia
 
 ### 1.2 Descrição
-Aplicação web responsiva para gestão integral de farmácias e drogarias, contemplando ponto de venda (PDV), pré-venda mobile com envio direto ao caixa, caderno digital de faltas, assistente inteligente de pedidos de reposição, fichário de clientes e convênios, balanço de estoque com loja aberta, consulta ágil de preços e estoque, emissão de notas fiscais, conferência e relatórios consolidados de caixa, controle granular de acesso por perfis, suporte à Reforma Tributária (CBS, IBS, IS) e integrações do setor farmacêutico.
+Aplicação web responsiva para gestão integral de farmácias e drogarias, contemplando ponto de venda (PDV), pré-venda mobile e desktop com envio ao caixa e orçamentação via WhatsApp Web, caderno digital de faltas, assistente de pedidos de reposição, fichário de clientes e convênios, balanço de estoque com loja aberta, consulta ágil de preços e estoque, emissão de notas fiscais, conferência e relatórios consolidados de caixa, controle granular de acesso por perfis, suporte à Reforma Tributária (CBS, IBS, IS) e integrações do setor farmacêutico.
 
 ## 2. Usuários e Cenários de Uso
 
@@ -19,7 +19,8 @@ Aplicação web responsiva para gestão integral de farmácias e drogarias, cont
 - Gestores fiscais e contábeis
 
 ### 2.2 Cenários Principais
-- Realizar pré-venda via smartphone ou terminal de balcão e encaminhar instantaneamente para finalização no caixa físico.
+- Realizar pré-venda via smartphone ou terminal de balcão e encaminhar instantaneamente para finalização no caixa físico ou gerar link de orçamento para WhatsApp Web.
+- Enviar orçamento com produtos, quantidades, valores e total diretamente ao WhatsApp do cliente usando link oficial.
 - Consultar preços, localização e saldo de estoque de produtos em tempo real por nome ou código de barras.
 - Registrar demandas não atendidas no Caderno de Faltas com indicação de prioridade e quantidade solicitada.
 - Gerar pedidos de compra sugeridos pelo Assistente de Pedidos cruzando estoque mínimo, faltas registradas e giro de vendas.
@@ -38,7 +39,8 @@ Aplicação web responsiva para gestão integral de farmácias e drogarias, cont
 ├── PDV (Caixa)
 ├── Pré-Vendas
 │   ├── Nova Pré-Venda (Web/Mobile)
-│   └── Fila de Pré-Vendas Pendentes
+│   │   └── Painel de Envio de Orçamento (WhatsApp Web)
+│   └── Fila de Pré-Vendas Pendentes e Orçamentos
 ├── Consulta de Preços
 ├── Fichário de Clientes
 ├── Cadastros
@@ -96,12 +98,18 @@ Aplicação web responsiva para gestão integral de farmácias e drogarias, cont
 - Emissão de documento fiscal e comprovante de venda.
 
 #### 3.2.4 Pré-Vendas (Web e Dispositivos Móveis)
-- Interface responsiva adaptada para operação em smartphones e terminais móveis de balcão.
+- Interface responsiva adaptada para operação em smartphones e terminais desktop.
 - Campo de busca de produtos com foco automático inicial para digitação rápida.
 - Atalhos de teclado em terminais desktop (`F1` para nova venda, `F2` para tele-entrega, `F3` para enviar ao caixa, `Esc` para cancelar).
 - Seleção de cliente, tele-entrega ou retirada balcão.
 - Botão「Encaminhar ao Caixa」: envia a pré-venda instantaneamente para a fila do PDV com status pendente de pagamento.
-- Gerenciamento de fila de pré-vendas com cancelamento, edição ou reenvio.
+- Painel integrado de Orçamento via WhatsApp:
+  - Campo de confirmação/edição do número de telefone com DDD do cliente selecionado.
+  - Área de pré-visualização formatada do orçamento, contendo identificação da farmácia, data, lista de itens com quantidades, valores unitários e valor total.
+  - Botão「Copiar Mensagem」: copia o texto formatado do orçamento para a área de transferência do dispositivo.
+  - Botão「Abrir no WhatsApp Web」: aciona a abertura de nova aba direcionada à URL oficial (`web.whatsapp.com/send` ou `wa.me`) com o número do destinatário e o texto codificado em formato URI.
+  - Registro de auditoria no histórico da pré-venda com carimbo de data/hora do disparo e status de envio de orçamento.
+- Gerenciamento de fila de pré-vendas com cancelamento, edição, reenvio e visualização de status de orçamento.
 
 #### 3.2.5 Consulta de Preços
 - Tela dedicada de consulta rápida acessível por atalho ou botão fixo.
@@ -111,118 +119,118 @@ Aplicação web responsiva para gestão integral de farmácias e drogarias, cont
 #### 3.2.6 Fichário de Clientes
 - Centralização da ficha integral do cliente com busca por CPF, nome ou código.
 - Exibição de limite de crédito, saldo devedor atual, títulos em aberto e parcelas a vencer no crediário.
-- Histórico completo de compras e pré-vendas com detalhamento de itens adquiridos e datas.
+- Histórico completo de compras, pré-vendas e orçamentos enviados.
 - Registro de observações comerciais, restrições e convênios vinculados.
 
 #### 3.2.7 Caderno de Faltas
 - Registro manual ou automático de produtos procurados por clientes e não encontrados no estoque.
-- Campos de registro: Produto (cadastrado ou descrição avulsa), Quantidade Solicitada, Nível de Prioridade (Alta, Média, Baixa), Cliente Interessado, Operador e Status (Pendente, Em Pedido, Atendido, Cancelado).
+- Campos de registro: Produto, Quantidade Solicitada, Nível de Prioridade (Alta, Média, Baixa), Cliente Interessado, Operador e Status.
 - Filtros por período, prioridade, status e fornecedor.
 - Integração direta com o Assistente de Pedidos para conversão de faltas em compras.
 
 #### 3.2.8 Assistente de Pedidos de Reposição
-- Motor de sugestão de compras baseado no cruzamento de: Saldo Atual de Estoque, Estoque Mínimo/Segurança, Média Diária de Vendas (Giro) e Itens Registrados no Caderno de Faltas.
+- Motor de sugestão de compras baseado no cruzamento de: Saldo Atual de Estoque, Estoque Mínimo, Média Diária de Vendas e Caderno de Faltas.
 - Geração de sugestão agrupada por Fornecedor ou Fabricante.
 - Ajuste manual das quantidades sugeridas antes da confirmação.
 - Exportação ou conversão direta da sugestão em Pedido de Compra formal.
 
 #### 3.2.9 Balanço Loja Aberta (Inventário Contínuo)
-- Realização de inventário e contagem física sem necessidade de interrupção das vendas ou fechamento do estabelecimento.
+- Realização de inventário e contagem física sem necessidade de interrupção das vendas.
 - Abertura de sessões de contagem por setor, prateleira, grupo de produtos ou lista específica.
-- Algoritmo de compensação automática: vendas realizadas durante o período da contagem são computadas no saldo teórico final.
-- Apuração de divergências (Quantidade Física vs Quantidade Contábil Ajustada) com cálculo do impacto financeiro (sobra/falta).
+- Algoritmo de compensação automática de vendas realizadas durante a contagem.
+- Apuração de divergências com cálculo do impacto financeiro.
 - Botão de aplicação de ajustes com justificativa obrigatória e registro de auditoria.
 
 #### 3.2.10 Cadastros
-- Clientes: dados pessoais/empresariais, múltiplos endereços (casa, trabalho, entrega), convênios e limite de crediário.
-- Produtos: código de barras, descrição, fabricante, preço de custo, margem, preço de venda, estoque mínimo, localização, grupo e aba de Tributação 2027 (CBS/IBS/IS, código `cClassTrib`, alíquotas e botão「Puxar Padrão da Empresa」).
-- Grupos de Produtos: categorização e taxa de comissão percentual por grupo.
+- Clientes: dados cadastrais, telefone/celular principal, múltiplos endereços, convênios e limite de crediário.
+- Produtos: código de barras, descrição, fabricante, custo, margem, preço de venda, estoque mínimo, localização e aba de Tributação 2027 (CBS/IBS/IS).
+- Grupos de Produtos: categorização e comissões.
 - Fornecedores, Funcionários e Filiais.
 
 #### 3.2.11 Caixa e Relatório Consolidado
-- Registro de Abertura de Caixa (fundo de troco), Sangrias (retiradas) e Suprimentos (aportes) com justificativa.
-- Fechamento de Caixa cego pelo operador com declaração de valores por forma de pagamento.
-- Relatório Consolidado de Caixa: visualização integrada de todo o ciclo do caixa (valor inicial, total de sangrias, total de suprimentos, vendas discriminadas por meio de pagamento, saldo esperado, saldo declarado e diferença apurada).
-- Conferência Administrativa com aprovação formal, parecer do gestor e geração de relatório em PDF.
+- Registro de Abertura de Caixa, Sangrias e Suprimentos com justificativa.
+- Fechamento de Caixa cego pelo operador.
+- Relatório Consolidado de Caixa com resumo financeiro integral e apuração de diferenças.
+- Conferência Administrativa com aprovação formal e geração de PDF.
 
 #### 3.2.12 Fiscal e Tributação
 - Emissão, cancelamento, inutilização e consulta de NF-e via webservice SEFAZ.
-- Módulo de configuração da Reforma Tributária (CBS, IBS, IS) com alíquotas padrão e seletor de regime de transição anual.
-- Simulação tributária para validação de regras em vendas normais e convênios/PBM.
+- Módulo de configuração da Reforma Tributária (CBS, IBS, IS) com alíquotas padrão e regime de transição.
+- Simulação tributária para validação de regras fiscais.
 
 #### 3.2.13 Integrações do Setor Farmacêutico
-- SNGPC: escrituração e geração de arquivos de movimentação de medicamentos controlados e antimicrobianos.
-- Farmácia Popular: autorização de transações, validação de CRM/receita e relatório de estorno/reembolso.
-- Epharma e PBMs: consulta de elegibilidade de convênios, descontos subsidiados e autorização de venda.
-- Portal da Drogaria: sincronização de pedidos e importação de notas fiscais de entrada.
+- SNGPC: movimentação de medicamentos controlados e antimicrobianos.
+- Farmácia Popular: autorização de transações e validação de receita.
+- Epharma e PBMs: consulta de elegibilidade e autorização de venda.
+- Portal da Drogaria: sincronização de pedidos e notas de entrada.
 
 #### 3.2.14 Controle de Acesso e Segurança
-- Gestão de Perfis de Acesso (Administrador, Gerente, Farmacêutico, Balconista, Caixa, Estoquista).
-- Matriz de permissões com controle granular por módulo: Leitura, Inclusão, Edição, Exclusão e Operações Especiais (conceder desconto, aprovar balanço, sangria, conferência de caixa).
-- Manutenção e saneamento de registros com persistência e integridade em banco de dados central.
+- Gestão de Perfis de Acesso com controle granular por módulo.
+- Matriz de permissões: Leitura, Inclusão, Edição, Exclusão e Operações Especiais.
+- Persistência e integridade em banco de dados central.
 
 ## 4. Regras de Negócio e Lógica
 
 ### 4.1 Ciclo de Pré-Venda e Envio ao Caixa
-- A pré-venda gerada no celular ou terminal web registra os itens, quantidades, valores e identificação do cliente/atendente.
+- A pré-venda gerada no celular ou terminal web registra os itens, quantidades, valores e identificação do cliente e atendente.
 - Ao acionar「Encaminhar ao Caixa」, a pré-venda assume o status「Pendente no Caixa」e gera um identificador único de chamada.
-- O operador do PDV importa a pré-venda pelo código ou seleção em lista; os itens são carregados no PDV para recebimento.
-- O estoque físico é reservado temporariamente e baixado definitivamente apenas no momento da conclusão do pagamento no PDV.
+- O operador do PDV importa a pré-venda pelo código ou seleção em lista para recebimento.
+- O estoque físico é baixado no momento da conclusão do pagamento no PDV.
 
-### 4.2 Caderno de Faltas e Assistente de Pedidos
+### 4.2 Geração e Envio de Orçamento via WhatsApp
+- O painel de WhatsApp utiliza exclusivamente o protocolo de link oficial (`https://web.whatsapp.com/send?phone=DDI+DDD+NUMERO&text=MENSAGEM_CODIFICADA` ou formato `https://wa.me/DDI+DDD+NUMERO?text=MENSAGEM_CODIFICADA`), sem uso de APIs não oficiais.
+- A mensagem gerada padroniza o texto com: Cabeçalho com nome da Farmácia, Identificação da Pré-Venda/Orçamento, Lista de Produtos (Nome, Quantidade, Valor Unitário, Subtotal), Valor Total e Validade da Proposta.
+- Ao clicar em「Abrir no WhatsApp Web」, a aplicação abre a sessão no navegador conectado na máquina do usuário e registra no banco de dados o evento com data/hora e identificador do operador.
+- Caso o telefone do cliente não contenha DDD válido, o sistema exige correção prévia antes de habilitar a abertura do link.
+
+### 4.3 Caderno de Faltas e Assistente de Pedidos
 - Cada registro no Caderno de Faltas incrementa o contador de demanda reprimida do produto.
-- O Assistente de Pedidos calcula a quantidade de reposição sugerida com base na fórmula: `Qtd Sugerida = (Consumo Médio Diário * Dias de Cobertura) + Qtd em Falta + Estoque de Segurança - Estoque Atual - Pedidos Já Emitidos em Trânsito`.
-- Ao gerar um pedido de compra que contenha produtos do Caderno de Faltas, o status desses itens de falta é atualizado automaticamente para「Em Pedido」.
+- O Assistente de Pedidos calcula a quantidade de reposição sugerida: `Qtd Sugerida = (Consumo Médio Diário * Dias de Cobertura) + Qtd em Falta + Estoque de Segurança - Estoque Atual - Pedidos Já Emitidos em Trânsito`.
+- Ao gerar pedido contendo itens de falta, o status é alterado para「Em Pedido」.
 
-### 4.3 Balanço Loja Aberta e Compensação de Vendas
-- Ao iniciar a contagem de um item, o sistema registra o carimbo de data/hora inicial.
-- Quantidade Teórica Final = `Estoque no Início da Sessão - Vendas Faturadas Durante a Contagem + Devoluções/Entradas Durante a Contagem`.
-- Divergência Apurada = `Quantidade Física Contada - Quantidade Teórica Final`.
-- A aprovação do balanço ajusta o estoque no banco de dados para a quantidade física apurada e gera lançamento contábil de ajuste de inventário.
+### 4.4 Balanço Loja Aberta e Compensação de Vendas
+- Ao iniciar a contagem, o sistema armazena o carimbo de data/hora inicial.
+- Quantidade Teórica Final = `Estoque Inicial - Vendas Durante Contagem + Entradas Durante Contagem`.
+- Divergência = `Quantidade Contada - Quantidade Teórica Final`.
+- A aprovação aplica o ajuste no banco de dados com registro em log de auditoria.
 
-### 4.4 Consulta Rápida de Preços
-- A tela de consulta opera de forma não bloqueante e independente de vendas em andamento.
-- Apresenta sempre o preço final vigente (considerando promoções ativas) e o saldo disponível em estoque.
+### 4.5 Consulta Rápida de Preços
+- Opera de forma não bloqueante e apresenta o preço final vigente e saldo em estoque.
 
-### 4.5 Consolidação e Relatório de Caixa
-- O Relatório Consolidado de Caixa computa: `Saldo Final Esperado = Fundo Inicial + Total Suprimentos + Total Vendas (Dinheiro) - Total Sangrias`.
-- Vendas em meios eletrônicos (Cartão, PIX, Crediário, Farmácia Popular) são totalizadas em seções segregadas para conferência de comprovantes e lotes.
-
-### 4.6 Controle Granular de Acesso
-- Todo endpoint e tela operacional valida o perfil do usuário logado antes de liberar a visualização ou ação.
-- Operações críticas (descontos acima do limite, cancelamento de venda, sangria e ajuste de estoque) exigem autorização de perfil com permissão correspondente.
+### 4.6 Consolidação de Caixa e Controle de Acesso
+- O Relatório Consolidado de Caixa computa `Saldo Final Esperado = Fundo Inicial + Suprimentos + Vendas (Dinheiro) - Sangrias`.
+- Todo acesso a operações críticas requer perfil com permissão autorizada.
 
 ### 4.7 Regras da Reforma Tributária (CBS, IBS, IS)
-- Aplicação de alíquotas conforme classificação do produto: Integral, Redução de 60% (alíquota base * 0,40), Alíquota Zero (0%) e incidência de IS quando assinalado.
-- Persistência das informações tributárias calculadas por item no registro da venda no banco de dados.
+- Aplicação de alíquotas conforme classificação do item e gravação dos dados calculados na transação.
 
 ## 5. Exceções e Situações de Contorno
 
 | Situação | Tratamento |
 |---|---|
-| Pré-venda importada no PDV contém item cujo estoque se esgotou | Se a venda sem estoque estiver permitida, exibe aviso e prossegue; caso contrário, bloqueia a finalização até ajuste |
+| Telefone do cliente ausente ou com formato inválido para WhatsApp | Exibe aviso em destaque no painel e solicita preenchimento do DDD e número antes de liberar o botão de abertura do WhatsApp |
+| Pré-venda importada no PDV contém item cujo estoque se esgotou | Se venda sem estoque estiver permitida, exibe aviso e prossegue; caso contrário, bloqueia a finalização até ajuste |
 | Venda realizada simultaneamente à contagem no Balanço Loja Aberta | O motor de inventário compensa a baixa da venda no saldo teórico sem gerar falsa divergência |
-| Produto buscado no PDV/Consulta de Preços não cadastrado | Exibe alerta e oferece atalho direto para registro no Caderno de Faltas ou Cadastro de Produtos |
-| Operador sem permissão tenta realizar sangria ou aprovar balanço | Solicita liberação por credenciais de supervisor/administrador ou nega a operação |
-| Divergência identificada no fechamento de caixa | Exibe a diferença no Relatório Consolidado e marca a conferência como pendente de parecer administrativo |
-| Tentativa de cadastrar produto com falta já existente em aberto | Incrementa a quantidade solicitada na falta existente e atualiza a data da última procura |
+| Produto buscado no PDV/Consulta não cadastrado | Exibe alerta e oferece atalho para registro no Caderno de Faltas ou Cadastro de Produtos |
+| Operador sem permissão tenta realizar sangria ou aprovar balanço | Solicita credenciais de supervisor/administrador ou nega a operação |
+| Divergência identificada no fechamento de caixa | Exibe a diferença no Relatório Consolidado e marca a conferência como pendente |
 
 ## 6. Critérios de Aceitação
 
-1. O balconista cria uma pré-venda em dispositivo móvel ou desktop, adiciona itens e aciona「Encaminhar ao Caixa」, disponibilizando-a imediatamente na listagem de importação do PDV.
-2. O operador do PDV localiza e importa a pré-venda pendente, processa as formas de pagamento informadas e conclui a venda com baixa de estoque e emissão fiscal.
-3. O usuário realiza a Consulta de Preços informando código de barras ou descrição e obtém em menos de 1 segundo o preço de venda, promoções, localização física e estoque atual.
-4. O usuário registra uma demanda não atendida no Caderno de Faltas com produto, quantidade, prioridade e status, visualizando o registro na listagem com filtros operacionais.
-5. O Assistente de Pedidos calcula e exibe a sugestão de compras cruzando estoque mínimo, giro médio diário e demandas do Caderno de Faltas, permitindo edição e geração de pedido.
-6. O responsável executa a contagem de itens na funcionalidade Balanço Loja Aberta com movimentação de vendas em paralelo, apura as divergências líquidas compensadas e aplica os ajustes de estoque.
-7. A consulta ao Fichário do Cliente exibe dados cadastrais, limite de crédito disponível, parcelas de crediário em aberto e histórico detalhado de compras anteriores.
-8. O Relatório Consolidado de Caixa apresenta o extrato completo da sessão de caixa contendo valor de abertura, suprimentos, sangrias, vendas por modalidade de pagamento e divergências apuradas.
-9. O módulo de Controle de Acesso permite criar perfis e configurar permissões específicas por módulo, bloqueando telas e botões de usuários sem a devida autorização.
-10. A estrutura de dados grava todas as movimentações de pré-vendas, faltas, balanços, caixas e tributos em banco de dados centralizado de forma retrocompatível.
+1. O balconista cria uma pré-venda, adiciona itens e pode acionar「Encaminhar ao Caixa」, disponibilizando-a imediatamente na fila de importação do PDV.
+2. Na tela de Pré-Venda, o operador pode abrir o painel de WhatsApp, visualizar o telefone do cliente vinculado (ou preencher manualmente), conferir a prévia formatada do orçamento e acionar「Copiar Mensagem」ou「Abrir no WhatsApp Web」.
+3. O acionamento de「Abrir no WhatsApp Web」abre uma nova aba do navegador direcionada à URL oficial com número do cliente e texto do orçamento codificado em URI, registrando data/hora e status no histórico da pré-venda.
+4. O operador do PDV localiza e importa a pré-venda pendente, processa as formas de pagamento informadas e conclui a venda com baixa de estoque e emissão fiscal.
+5. O usuário realiza a Consulta de Preços informando código de barras ou descrição e obtém preço de venda, promoções, localização física e estoque atual.
+6. O usuário registra demanda não atendida no Caderno de Faltas com produto, quantidade, prioridade e status, visualizando o registro na listagem com filtros operacionais.
+7. O Assistente de Pedidos calcula e exibe a sugestão de compras cruzando estoque mínimo, giro médio diário e demandas do Caderno de Faltas.
+8. O responsável executa a contagem de itens no Balanço Loja Aberta com movimentação de vendas em paralelo, apura as divergências líquidas compensadas e aplica os ajustes de estoque.
+9. A consulta ao Fichário do Cliente exibe dados cadastrais, limite de crédito disponível, parcelas de crediário em aberto e histórico detalhado de compras e orçamentos anteriores.
+10. O Relatório Consolidado de Caixa apresenta o extrato completo da sessão de caixa contendo valor de abertura, suprimentos, sangrias, vendas por modalidade de pagamento e divergências apuradas.
 
 ## 7. Funcionalidades Não Implementadas Nesta Versão
 
+- Envio automatizado de mensagens via API oficial paga do WhatsApp Business Cloud
+- Chatbot de atendimento receptivo para fechamento de vendas direto no WhatsApp
 - Módulo hospitalar de dispensação em leito e controle de enfermagem
-- Emissão de cupom fiscal via SAT físico dedicado
 - Reconhecimento facial para login de operadores
-- Sistema de transmissão de vídeo ao vivo para consultas de telemedicina

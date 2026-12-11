@@ -19,7 +19,7 @@ import {
   ShoppingBag, Plus, RefreshCw, X, Edit, Trash2,
   CheckCircle, Clock, Ban, User, Search, ShoppingCart,
   PackagePlus, Minus, ArrowRight, MapPin, Home, Truck,
-  Keyboard, AlertTriangle,
+  Keyboard, AlertTriangle, MessageCircle, Copy,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -65,8 +65,10 @@ interface PreSale {
   teleentrega?: boolean;
   created_at: string;
   updated_at: string;
-  client?: { id: string; name: string } | null;
+  client?: { id: string; name: string; phone?: string | null } | null;
   client_id?: string | null;
+  quote_sent_at?: string | null;
+  quote_sent_to?: string | null;
   pre_sale_items?: PreSaleItem[];
 }
 
@@ -76,6 +78,35 @@ const STATUS_BADGE: Record<string, ReactElement> = {
   finalizada: <Badge className="badge-active gap-1 text-xs"><CheckCircle className="w-3 h-3" />Finalizada</Badge>,
   cancelada: <Badge variant="destructive" className="gap-1 text-xs"><Ban className="w-3 h-3" />Cancelada</Badge>,
 };
+
+function normalizeWhatsAppPhone(raw: string): string {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('55') && digits.length >= 12) return digits;
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  return digits;
+}
+
+function buildQuoteMessage(ps: PreSale): string {
+  const items = ps.pre_sale_items || [];
+  const total = items.reduce((acc, item) => acc + (Number(item.total) || 0), 0);
+  const lines = items.map(item =>
+    `• ${item.product?.name || 'Produto'} — ${item.quantity} x R$ ${(Number(item.unit_price) || 0).toFixed(2)} = R$ ${(Number(item.total) || 0).toFixed(2)}`
+  );
+  return [
+    '*ORÇAMENTO — FarmaGestão*',
+    `Pré-venda: ${ps.id.slice(0, 8).toUpperCase()}`,
+    `Data: ${format(new Date(ps.created_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}`,
+    ps.client?.name ? `Cliente: ${ps.client.name}` : '',
+    '',
+    ...lines,
+    '',
+    `*Total: R$ ${total.toFixed(2)}*`,
+    '',
+    'Proposta válida por 7 dias.',
+    'Responda esta mensagem para confirmar o pedido.',
+  ].filter(Boolean).join('\n');
+}
 
 export default function PreVendasPage() {
   const navigate = useNavigate();
@@ -113,6 +144,9 @@ export default function PreVendasPage() {
   const [formSelectedAddressId, setFormSelectedAddressId] = useState('');
   const [formShowNewAddress, setFormShowNewAddress] = useState(false);
   const [formNewAddr, setFormNewAddr] = useState({ street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zip_code: '' });
+  const [formQuotePhone, setFormQuotePhone] = useState('');
+  const [quoteTarget, setQuoteTarget] = useState<PreSale | null>(null);
+  const [quotePhone, setQuotePhone] = useState('');
 
   useEffect(() => { loadPreSales(); }, []);
 
@@ -120,7 +154,7 @@ export default function PreVendasPage() {
     setLoading(true);
     const { data } = await supabase
       .from('pre_sales')
-      .select('*, client:clients(id, name), pre_sale_items(*, product:products(id, name, price, tax_benefit, cclass_trib, cbs_rate, ibs_rate, is_rate))')
+      .select('*, client:clients(id, name, phone), pre_sale_items(*, product:products(id, name, price, tax_benefit, cclass_trib, cbs_rate, ibs_rate, is_rate))')
       .order('created_at', { ascending: false })
       .limit(200);
     setPreSales((data || []) as PreSale[]);
@@ -251,6 +285,7 @@ export default function PreVendasPage() {
     }] : []);
     setFormClient(null);
     setClientQuery('');
+    setFormQuotePhone('');
     setFormTeleentrega(false);
     setFormDeliveryAddress('');
     setFormClientAddresses([]);
@@ -269,8 +304,9 @@ export default function PreVendasPage() {
   const openEdit = async (ps: PreSale) => {
     setEditingId(ps.id);
     setFormNotes(ps.notes || '');
-    setFormClient(ps.client ? { id: ps.client.id, name: ps.client.name } as Client : null);
+    setFormClient(ps.client ? { id: ps.client.id, name: ps.client.name, phone: ps.client.phone } as Client : null);
     setClientQuery(ps.client?.name || '');
+    setFormQuotePhone(ps.client?.phone || '');
     setFormTeleentrega(ps.teleentrega ?? false);
     setFormDeliveryAddress(ps.delivery_address || '');
     setFormSelectedAddressId('');
@@ -440,6 +476,48 @@ export default function PreVendasPage() {
   const formTotal = formItems.reduce((a, i) => a + i.total, 0);
   const formTaxTotals = summarizeTaxes(formItems.map(i => calcItemTax(i.total, i.product || {}, taxSettings)));
 
+  const copyQuoteMessage = async (message: string) => {
+    try {
+      await navigator.clipboard.writeText(message);
+      toast.success('Mensagem copiada para a área de transferência');
+    } catch {
+      toast.error('Não foi possível copiar a mensagem');
+    }
+  };
+
+  const openWhatsAppQuote = (phone: string, message: string): boolean => {
+    const normalized = normalizeWhatsAppPhone(phone);
+    if (normalized.length < 12) {
+      toast.error('Informe um telefone válido com DDD');
+      return false;
+    }
+    window.open(`https://web.whatsapp.com/send?phone=${normalized}&text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    return true;
+  };
+
+  const registerQuoteSent = async (preSaleId: string, phone: string) => {
+    const sentAt = new Date().toISOString();
+    const normalized = normalizeWhatsAppPhone(phone);
+    const { error } = await supabase.from('pre_sales').update({ quote_sent_at: sentAt, quote_sent_to: normalized }).eq('id', preSaleId);
+    if (!error) {
+      setPreSales(prev => prev.map(p => p.id === preSaleId ? { ...p, quote_sent_at: sentAt, quote_sent_to: normalized } : p));
+    }
+  };
+
+  const openQuoteDialog = (ps: PreSale) => {
+    setQuoteTarget(ps);
+    setQuotePhone(ps.client?.phone || '');
+  };
+
+  const formQuoteMessage = buildQuoteMessage({
+    id: editingId || 'NOVA',
+    status: 'em_aberto',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    client: formClient ? { id: formClient.id, name: formClient.name, phone: formClient.phone } : null,
+    pre_sale_items: formItems,
+  });
+
   return (
     <MainLayout>
       <div className="space-y-5">
@@ -452,6 +530,10 @@ export default function PreVendasPage() {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={loadPreSales}>
               <RefreshCw className="w-3 h-3" /> Atualizar
+            </Button>
+            <Button variant="outline" size="sm" className="h-8 gap-1 text-xs"
+              onClick={() => window.open('https://web.whatsapp.com', '_blank', 'noopener,noreferrer')}>
+              <MessageCircle className="w-3 h-3" /> WhatsApp Web
             </Button>
             <Button size="sm" className="h-8 gap-1 text-xs" onClick={() => openNew()}>
               <Plus className="w-3 h-3" /> Nova Pré-Venda
@@ -616,6 +698,10 @@ export default function PreVendasPage() {
                       <td className="px-4 py-2 text-center">{STATUS_BADGE[ps.status]}</td>
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-success hover:text-success" title="Enviar orçamento via WhatsApp"
+                            onClick={() => openQuoteDialog(ps)}>
+                            <MessageCircle className="w-3.5 h-3.5" />
+                          </Button>
                           {ps.status === 'em_aberto' && (
                             <>
                               <Button
@@ -683,7 +769,7 @@ export default function PreVendasPage() {
                     </div>
                     {formClient && (
                       <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0"
-                        onClick={() => { setFormClient(null); setClientQuery(''); setFormClientAddresses([]); setFormSelectedAddressId(''); setFormDeliveryAddress(''); }}>
+                        onClick={() => { setFormClient(null); setClientQuery(''); setFormQuotePhone(''); setFormClientAddresses([]); setFormSelectedAddressId(''); setFormDeliveryAddress(''); }}>
                         <X className="w-4 h-4" />
                       </Button>
                     )}
@@ -693,7 +779,7 @@ export default function PreVendasPage() {
                       {clientResults.map(c => (
                         <button key={c.id}
                           className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-                          onMouseDown={e => { e.preventDefault(); setFormClient(c); setClientQuery(c.name); setClientResults([]); loadFormClientAddresses(c.id); }}>
+                          onMouseDown={e => { e.preventDefault(); setFormClient(c); setClientQuery(c.name); setFormQuotePhone(c.phone || ''); setClientResults([]); loadFormClientAddresses(c.id); }}>
                           <p className="font-medium">{c.name}</p>
                           {c.cpf && <p className="text-xs text-muted-foreground">{c.cpf}</p>}
                         </button>
@@ -792,6 +878,36 @@ export default function PreVendasPage() {
                   </div>
                 </div>
               )}
+
+              {/* Orçamento via WhatsApp */}
+              <div className="space-y-2 border rounded-md p-3 bg-muted/20">
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="w-4 h-4 text-success" />
+                  <p className="text-sm font-medium">Enviar orçamento via WhatsApp</p>
+                </div>
+                <div className="flex flex-col md:flex-row gap-2">
+                  <Input className="h-9 text-sm md:flex-1" placeholder="Telefone do cliente com DDD"
+                    value={formQuotePhone} onChange={e => setFormQuotePhone(e.target.value)} />
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" className="h-9 gap-1 flex-1 md:flex-none"
+                      onClick={() => copyQuoteMessage(formQuoteMessage)}>
+                      <Copy className="w-3.5 h-3.5" /> Copiar
+                    </Button>
+                    <Button type="button" size="sm" className="h-9 gap-1 flex-1 md:flex-none"
+                      onClick={() => {
+                        if (openWhatsAppQuote(formQuotePhone, formQuoteMessage)) {
+                          if (editingId) registerQuoteSent(editingId, formQuotePhone);
+                          toast.success('WhatsApp Web aberto. Confirme o envio na janela do WhatsApp.');
+                        }
+                      }}>
+                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Web
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Abre o WhatsApp Web na sessão já conectada nesta máquina. {!editingId && 'Salve a pré-venda para registrar o envio no histórico.'}
+                </p>
+              </div>
 
               {/* Observações */}
               <div className="space-y-1.5">
@@ -969,6 +1085,49 @@ export default function PreVendasPage() {
                 {editingId ? 'Salvar Alterações' : 'Criar Pré-Venda'}
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* ── WhatsApp Quote Dialog ── */}
+        <Dialog open={!!quoteTarget} onOpenChange={v => { if (!v) setQuoteTarget(null); }}>
+          <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-lg max-h-[90dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-sm">
+                <MessageCircle className="w-4 h-4 text-success" /> Enviar Orçamento via WhatsApp
+              </DialogTitle>
+            </DialogHeader>
+            {quoteTarget && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-normal text-muted-foreground">Telefone do cliente (com DDD)</label>
+                  <Input className="h-9 text-sm" placeholder="(11) 99999-9999"
+                    value={quotePhone} onChange={e => setQuotePhone(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">O WhatsApp Web será aberto na sessão já conectada nesta máquina. Se ainda não estiver conectado, faça o login na janela do WhatsApp Web.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-normal text-muted-foreground">Prévia da mensagem</label>
+                  <pre className="text-xs whitespace-pre-wrap break-words bg-muted/40 border rounded-md p-3 max-h-56 overflow-y-auto font-sans">{buildQuoteMessage(quoteTarget)}</pre>
+                </div>
+                {quoteTarget.quote_sent_at && (
+                  <p className="text-xs text-success flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" /> Último envio: {format(new Date(quoteTarget.quote_sent_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+                  </p>
+                )}
+                <div className="flex flex-col md:flex-row gap-2">
+                  <Button variant="outline" className="gap-1 flex-1" onClick={() => copyQuoteMessage(buildQuoteMessage(quoteTarget))}>
+                    <Copy className="w-4 h-4" /> Copiar mensagem
+                  </Button>
+                  <Button className="gap-1 flex-1" onClick={() => {
+                    if (openWhatsAppQuote(quotePhone, buildQuoteMessage(quoteTarget))) {
+                      registerQuoteSent(quoteTarget.id, quotePhone);
+                      toast.success('WhatsApp Web aberto. Confirme o envio na janela do WhatsApp.');
+                    }
+                  }}>
+                    <MessageCircle className="w-4 h-4" /> Abrir WhatsApp Web
+                  </Button>
+                </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>
