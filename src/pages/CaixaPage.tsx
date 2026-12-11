@@ -85,12 +85,12 @@ export default function CaixaPage() {
       const [openRes, histRes, profRes] = await Promise.all([
         supabase.from('cash_registers').select('*').eq('status', 'open').order('opened_at', { ascending: false }).limit(1),
         supabase.from('cash_registers').select('*').eq('status', 'closed').order('closed_at', { ascending: false }).limit(60),
-        supabase.from('profiles').select('id, name'),
+        supabase.from('profiles').select('id, full_name'),
       ]);
       setCurrent(((openRes.data || [])[0] as unknown as RegisterRow) || null);
       setHistory((histRes.data || []) as unknown as RegisterRow[]);
       const map: Record<string, string> = {};
-      (profRes.data || []).forEach((p: { id: string; name: string }) => { map[p.id] = p.name; });
+      (profRes.data || []).forEach((p: { id: string; full_name: string }) => { map[p.id] = p.full_name; });
       setNames(map);
     } finally {
       setLoading(false);

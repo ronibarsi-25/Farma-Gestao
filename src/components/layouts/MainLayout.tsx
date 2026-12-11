@@ -20,7 +20,7 @@ import {
   Thermometer, TrendingUp, TrendingDown, Shield, Banknote, Building2, LogOut, User,
   Activity, Receipt, HeartPulse, ScrollText, ShoppingBag, Heart, KeyRound,
   UploadCloud, LockOpen, PackagePlus, Copy, Check, Monitor,
-  Landmark,
+  Landmark, Search, BookOpen, Scale, Wallet, ClipboardX,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -42,6 +42,7 @@ const navItems: NavItem[] = [
     label: 'Cadastros', icon: Users,
     children: [
       { label: 'Clientes', path: '/clientes', icon: Users },
+      { label: 'Fichário', path: '/fichario', icon: BookOpen },
       { label: 'Produtos', path: '/produtos', icon: Package },
       { label: 'Grupos de Produtos', path: '/grupos-produtos', icon: Package },
       { label: 'Fornecedores', path: '/fornecedores', icon: Truck },
@@ -61,6 +62,7 @@ const navItems: NavItem[] = [
     label: 'Caixa', icon: Banknote,
     children: [
       { label: 'Abertura / Fechamento', path: '/caixa', icon: LockOpen },
+      { label: 'Relatório de Caixa', path: '/relatorio-caixa', icon: Wallet },
     ]
   },
   {
@@ -74,11 +76,14 @@ const navItems: NavItem[] = [
     label: 'Estoque', icon: Package,
     children: [
       { label: 'Controle', path: '/estoque', icon: Package },
+      { label: 'Consulta de Preço', path: '/consulta-preco', icon: Search },
+      { label: 'Caderno de Faltas', path: '/faltas', icon: ClipboardX },
+      { label: 'Balanço Loja Aberta', path: '/balanco', icon: Scale },
       { label: 'Entrada de Mercadorias', path: '/entrada-mercadorias', icon: PackagePlus },
       { label: 'Validade', path: '/validade', icon: Clock },
       { label: 'Pedidos de Compra', path: '/pedidos-compra', icon: ClipboardList },
       { label: 'Temperatura', path: '/temperatura', icon: Thermometer },
-      { label: 'Demanda Preditiva', path: '/demanda', icon: TrendingUp },
+      { label: 'Assistente de Pedidos', path: '/demanda', icon: TrendingUp },
     ]
   },
   {

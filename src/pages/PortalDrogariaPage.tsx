@@ -63,7 +63,7 @@ export default function PortalDrogariaPage() {
     // Get purchase orders not yet synced
     const { data: pos } = await supabase.from('purchase_orders')
       .select('*, supplier:suppliers(name)')
-      .eq('status', 'enviado').limit(20);
+      .eq('status', 'aprovado').limit(20);
     let count = 0;
     for (const po of (pos || [])) {
       const existing = orders.find(o => o.external_id === po.id);

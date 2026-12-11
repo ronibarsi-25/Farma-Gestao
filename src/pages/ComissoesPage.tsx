@@ -20,12 +20,12 @@ interface CommissionRow {
   period_month: number;
   period_year: number;
   status?: string | null;
-  seller?: { name: string; commission_percent?: number | null } | null;
+  seller?: { full_name: string; commission_percent?: number | null } | null;
 }
 
 interface SellerRow {
   id: string;
-  name: string;
+  full_name: string;
   commission_percent?: number | null;
   role?: string;
 }
@@ -66,8 +66,8 @@ export default function ComissoesPage() {
       const end = new Date(y, m, 1).toISOString();
 
       const [commRes, sellerRes, groupRes, prodRes, periodSales] = await Promise.all([
-        supabase.from('commissions').select('*, seller:profiles(name, commission_percent)').eq('period_month', m).eq('period_year', y).order('created_at', { ascending: false }),
-        supabase.from('profiles').select('id, name, commission_percent, role').eq('is_active', true).order('name'),
+        supabase.from('commissions').select('*, seller:profiles(full_name, commission_percent)').eq('period_month', m).eq('period_year', y).order('created_at', { ascending: false }),
+        supabase.from('profiles').select('id, full_name, commission_percent, role').eq('is_active', true).order('full_name'),
         supabase.from('product_groups').select('id, name, commission_percent').order('name'),
         supabase.from('products').select('id, group_id'),
         supabase.from('sales').select('id').gte('created_at', start).lt('created_at', end),
@@ -225,7 +225,7 @@ export default function ComissoesPage() {
                       {!loading && sellerTotals.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Nenhuma comissão no período</td></tr>}
                       {sellerTotals.map(s => (
                         <tr key={s.id} className="border-t hover:bg-muted/50">
-                          <td className="px-4 py-2 font-medium">{s.name}</td>
+                          <td className="px-4 py-2 font-medium">{s.full_name}</td>
                           <td className="px-4 py-2 text-center">{s.salesCount}</td>
                           <td className="px-4 py-2 text-right">{money(s.totalSold)}</td>
                           <td className="px-4 py-2 text-right font-semibold text-primary">{money(s.totalCommission)}</td>

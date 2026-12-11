@@ -6,297 +6,223 @@
 FarmaGestão - Sistema de Gestão de Farmácia
 
 ### 1.2 Descrição
-Aplicação web para gestão completa de farmácia com controle de acesso por ativação de licença de uso via API e compartilhamento de terminal em rede local. O sistema engloba ponto de venda (PDV) com venda sem estoque e tele-entrega, pré-vendas com atalhos de teclado e busca com foco inicial, controle de estoque com geração de pedido de faltas por demanda histórica, cálculo de comissões por grupos de produtos, conferência administrativa de caixa com aprovação e relatório de divergências, módulo de configuração e cálculo da Reforma Tributária (CBS, IBS, IS e regime de transição 2026/2027), integração com SNGPC, Portal da Drogaria, Epharma e Farmácia Popular, emissão de NF-e via webservice SEFAZ, programas de fidelidade e cashback, gestão de fornecedores e funcionários, aplicativo para entregadores, central de manutenção de dados com reparo automático e backup/restauração em JSON, telemedicina e controle financeiro completo.
+Aplicação web responsiva para gestão integral de farmácias e drogarias, contemplando ponto de venda (PDV), pré-venda mobile com envio direto ao caixa, caderno digital de faltas, assistente inteligente de pedidos de reposição, fichário de clientes e convênios, balanço de estoque com loja aberta, consulta ágil de preços e estoque, emissão de notas fiscais, conferência e relatórios consolidados de caixa, controle granular de acesso por perfis, suporte à Reforma Tributária (CBS, IBS, IS) e integrações do setor farmacêutico.
 
 ## 2. Usuários e Cenários de Uso
 
 ### 2.1 Usuários-Alvo
-- Administradores do sistema e gestores de TI da farmácia
-- Contadores e gestores fiscais/financeiros
-- Gerentes de farmácia
+- Administradores e gerentes de farmácia
 - Farmacêuticos responsáveis
-- Vendedores/Atendentes de caixa e balcão
-- Entregadores
-- Clientes finais
-- Gestores de filiais
+- Balconistas e operadores de pré-venda
+- Operadores de caixa (PDV)
+- Gestores de compras e estoque
+- Gestores fiscais e contábeis
 
 ### 2.2 Cenários Principais
-- Configurar alíquotas padrão e parâmetros da Reforma Tributária (CBS, IBS, IS) e selecionar o regime de transição anual
-- Parametrizar a classificação tributária e alíquotas específicas de CBS/IBS/IS no cadastro de produtos, com preenchimento facilitado via padrão da empresa
-- Realizar simulações e testes da configuração tributária da Reforma nos módulos integrados (Farmácia Popular, SNGPC, Portal da Drogaria)
-- Iniciar uma pré-venda rapidamente utilizando atalhos de teclado (F1, F2, F3, Esc) com foco imediato no campo de busca de produtos
-- Realizar vendas no PDV e na pré-venda com apuração e gravação automática dos tributos novos (CBS, IBS, IS) por item, visualizando resumo comparativo
-- Administrador auditar e conferir caixas fechados, confrontando valores esperados versus informados por meio de pagamento
-- Cadastrar grupos de produtos com percentuais específicos de comissão para cálculo automático na venda do operador
-- Gerar pedidos de compra sugeridos de produtos em falta calculados com base no histórico de demanda de vendas e estoque atual
-- Ativar o sistema via chave serial validada por API e gerenciar terminais em rede local
-- Executar saneamento, diagnóstico e reparo de dados corrompidos ou nulos nas tabelas
-- Emitir NF-e, transmitir arquivos ao SNGPC e processar autorizações no Farmácia Popular e Epharma
+- Realizar pré-venda via smartphone ou terminal de balcão e encaminhar instantaneamente para finalização no caixa físico.
+- Consultar preços, localização e saldo de estoque de produtos em tempo real por nome ou código de barras.
+- Registrar demandas não atendidas no Caderno de Faltas com indicação de prioridade e quantidade solicitada.
+- Gerar pedidos de compra sugeridos pelo Assistente de Pedidos cruzando estoque mínimo, faltas registradas e giro de vendas.
+- Realizar contagem física de estoque através do Balanço Loja Aberta sem interromper as vendas diárias.
+- Consultar o Fichário do cliente para verificar histórico de compras, limite de crédito e contas em aberto.
+- Emitir relatório consolidado de caixa detalhando aberturas, suprimentos, sangrias, vendas e fechamentos.
+- Gerenciar permissões de acesso por perfil para cada módulo operacional e administrativo.
 
 ## 3. Estrutura de Páginas e Funcionalidades
 
 ### 3.1 Estrutura de Páginas
 
 ```
-├── Ativação de Licença (Bloqueio Inicial)
-├── Cabeçalho Global (com Badge Acesso Terminais IP)
-├── Tela de Recuperação Global (Tratamento Amigável de Falhas)
-├── Login/Registro
-├── Dashboard Principal
-├── PDV/Caixa
-├── Pré-Vendas (Busca em Foco e Atalhos F1/F2/F3/Esc)
+├── Login e Autenticação
+├── Dashboard Operacional
+├── PDV (Caixa)
+├── Pré-Vendas
+│   ├── Nova Pré-Venda (Web/Mobile)
+│   └── Fila de Pré-Vendas Pendentes
+├── Consulta de Preços
+├── Fichário de Clientes
 ├── Cadastros
-│   ├── Clientes (com Gestão de Múltiplos Endereços)
-│   ├── Produtos (com Aba Tributação 2027 CBS/IBS)
+│   ├── Clientes
+│   ├── Produtos (com Tributação 2027 CBS/IBS)
 │   ├── Grupos de Produtos (Comissões)
 │   ├── Fornecedores
-│   ├── Funcionários
 │   └── Filiais
-├── Vendas
-│   ├── Nova Venda
-│   ├── Histórico de Vendas (com Detalhamento Tributário Atual vs Reforma)
-│   ├── Crediário
-│   └── Vendas por Delivery
-├── Caixa
-│   ├── Abertura de Caixa
-│   ├── Fechamento de Caixa
-│   └── Conferência de Caixa (Administrativa)
-├── Financeiro
-│   ├── Contas a Receber (Crediário)
-│   └── Contas a Pagar
-├── Estoque
-│   ├── Controle de Produtos
-│   ├── Controle de Validade
+├── Estoque e Inventário
+│   ├── Controle Geral de Estoque
+│   ├── Caderno de Faltas
+│   ├── Assistente de Pedidos de Reposição
 │   ├── Pedidos de Compra
-│   │   ├── Pedidos Manuais
-│   │   └── Sugestão de Faltas por Demanda
-│   ├── Controle de Temperatura
-│   └── Análise Preditiva de Demanda
-├── Fiscal e Tributação
-│   ├── Tributação / Reforma 2027 (CBS, IBS, IS e Transição)
-│   ├── Notas Fiscais (Emissão NF-e e Histórico)
+│   ├── Balanço Loja Aberta (Inventário Contínuo)
+│   └── Controle de Validade e Temperatura
+├── Caixa e Financeiro
+│   ├── Operações de Caixa (Abertura, Sangria, Suprimento, Fechamento)
+│   ├── Relatório Consolidado de Caixa
+│   ├── Conferência Administrativa de Caixa
+│   └── Contas a Pagar e Receber (Crediário)
+├── Fiscal
+│   ├── Emissão e Histórico de NF-e
+│   ├── Tributação / Reforma 2027 (CBS, IBS, IS)
 │   └── Simulação Tributária por Módulo
-├── SNGPC
-│   ├── Configuração de Credenciais
-│   ├── Envio de Entradas e Saídas
-│   └── Histórico de Envios
-├── Portal da Drogaria
-│   ├── Sincronização de Pedidos
-│   └── Importação de NF de Entrada
-├── Epharma
-│   └── Processamento de Vendas e Elegibilidade
-├── Farmácia Popular
-│   └── Validação e Processamento
-├── Programa de Fidelidade
-│   └── Gestão de Pontos e Regras
-├── Programa de Cashback
-│   └── Gestão de Cashback
-├── Prescrições Médicas e Manipulação
-│   ├── Registro de Prescrições
-│   └── Fórmulas e Produção
-├── Telemedicina
-│   └── Agendamentos e Consultas
-├── Convênios
-│   └── Cadastro e Vendas por Convênio
-├── Comissões
-│   ├── Cálculo e Relatórios por Vendedor
-│   └── Relatórios por Grupo de Produtos
-├── Entregas
-│   └── Gestão e Despacho de Pedidos
-├── Relatórios
-│   ├── Vendas, Estoque e Faturamento
-│   └── Exportações em PDF/Excel
-└── Configurações
-    ├── Tributação / Reforma 2027
-    ├── Manutenção e Reparo de Dados
-    ├── Parâmetros de Venda sem Estoque
-    ├── Integrações e SEFAZ
-    └── Perfis de Acesso
+├── Integrações Farmacêuticas
+│   ├── SNGPC (Medicamentos Controlados)
+│   ├── Farmácia Popular
+│   ├── Epharma
+│   └── Portal da Drogaria
+├── Relatórios Gerenciais
+│   ├── Vendas, Faturamento e Comissões
+│   └── Curva ABC e Giro de Estoque
+└── Configurações e Segurança
+    ├── Controle de Acesso e Perfis
+    ├── Parâmetros Gerais (Venda sem Estoque, etc.)
+    └── Manutenção de Dados e Backup
 ```
 
 ### 3.2 Funcionalidades por Página
 
-#### 3.2.1 Ativação de Licença (Bloqueio Inicial)
-- Bloqueio integral das páginas do sistema na ausência de licença válida
-- Exibição de identificador do dispositivo (HWID/Device ID)
-- Inserção de chave serial no formato `FARM-XXXX-XXXX-XXXX`
-- Botão de validação online no endpoint `https://www.rdinformaticabh.online/api/validar`
-- Gravação local da licença e data de expiração após validação positiva
+#### 3.2.1 Login e Autenticação
+- Autenticação por e-mail/usuário e senha com controle de sessão.
+- Bloqueio de acesso a recursos não autorizados com base no perfil atribuído.
 
-#### 3.2.2 Cabeçalho Global
-- Exibição do status da licença「Sistema Ativo」
-- Badge「Acesso Terminais (IP)」com a URL local do servidor
-- Botão de cópia rápida do endereço de rede local
+#### 3.2.2 Dashboard Operacional
+- Painel com indicadores diários: total de vendas, faturamento, itens em falta, contagens de balanço pendentes e alertas de crediário.
+- Acesso rápido aos módulos principais (Pré-Venda, Consulta de Preços, Faltas, Balanço e Caixa).
 
-#### 3.2.3 Tela de Recuperação Global
-- Captura global de exceções de renderização
-- Mensagem explicativa amigável e botões para「Reparar Dados Agora」e「Voltar ao Início」
+#### 3.2.3 PDV (Caixa)
+- Leitura rápida de código de barras ou busca por descrição.
+- Importação direta de pré-vendas pendentes para liquidação imediata.
+- Inclusão de itens sem estoque quando parametrizado no sistema, com alerta visual.
+- Suporte a múltiplas formas de pagamento (Dinheiro, Cartão, PIX, Crediário, Farmácia Popular, Epharma).
+- Cálculo automático dos tributos vigentes e da Reforma Tributária (CBS, IBS, IS) por item.
+- Emissão de documento fiscal e comprovante de venda.
 
-#### 3.2.4 Login/Registro
-- Login: autenticação de operadores por e-mail/usuário e senha
-- Registro: criação e atribuição de perfis de operadores vinculados à unidade
+#### 3.2.4 Pré-Vendas (Web e Dispositivos Móveis)
+- Interface responsiva adaptada para operação em smartphones e terminais móveis de balcão.
+- Campo de busca de produtos com foco automático inicial para digitação rápida.
+- Atalhos de teclado em terminais desktop (`F1` para nova venda, `F2` para tele-entrega, `F3` para enviar ao caixa, `Esc` para cancelar).
+- Seleção de cliente, tele-entrega ou retirada balcão.
+- Botão「Encaminhar ao Caixa」: envia a pré-venda instantaneamente para a fila do PDV com status pendente de pagamento.
+- Gerenciamento de fila de pré-vendas com cancelamento, edição ou reenvio.
 
-#### 3.2.5 Dashboard Principal
-- Indicadores operacionais: faturamento diário, produtos em falta/estoque baixo, itens a vencer e crediários
-- Gráficos de vendas e desempenho por operador e filial
+#### 3.2.5 Consulta de Preços
+- Tela dedicada de consulta rápida acessível por atalho ou botão fixo.
+- Busca por código de barras, código interno, nome comercial ou princípio ativo.
+- Exibição destacada de: Preço de Tabela, Preço Promocional, Estoque Atual por Filial, Localização Física (Prateleira/Gaveta) e Princípio Ativo.
 
-#### 3.2.6 Tributação / Reforma 2027 (Configuração e Transição)
-- Acesso via menu lateral em Configurações ou Fiscal
-- Seções e abas organizadas para definição dos parâmetros da empresa:
-  - CBS (Contribuição sobre Bens e Serviços - Federal): alíquota padrão (%) e código de situação tributária (CST/CSOSN)
-  - IBS (Imposto sobre Bens e Serviços - Estadual/Municipal): alíquota padrão (%) e código de classificação tributária
-  - IS (Imposto Seletivo): ativação/desativação via opção e definição de alíquota específica (%)
-  - Regime de Transição: seletor de ano de vigência (2026, 2027 e seguintes) para controle entre o modelo tributário atual (ICMS/PIS/COFINS) e o novo modelo (CBS/IBS/IS)
-- Área de simulação e teste da parametrização tributária em módulos específicos: Farmácia Popular, SNGPC e Portal da Drogaria
+#### 3.2.6 Fichário de Clientes
+- Centralização da ficha integral do cliente com busca por CPF, nome ou código.
+- Exibição de limite de crédito, saldo devedor atual, títulos em aberto e parcelas a vencer no crediário.
+- Histórico completo de compras e pré-vendas com detalhamento de itens adquiridos e datas.
+- Registro de observações comerciais, restrições e convênios vinculados.
 
-#### 3.2.7 PDV/Caixa
-- Busca de produtos por código de barras, nome ou balança
-- Permissão configurável de inclusão de itens com estoque zerado ou negativo, com alerta visual de「Item Sem Estoque」
-- Identificação de cliente e seleção de tele-entrega com múltiplos endereços
-- Consulta e resgate de pontos e cashback
-- Pagamento com múltiplas formas simultâneas (Dinheiro, Cartão, PIX, Crediário, Farmácia Popular, Epharma)
-- Cálculo automático dos tributos da Reforma Tributária (CBS, IBS, IS) por item vendido de acordo com o regime ativo e alíquotas/benefícios do produto
-- Exibição discreta de resumo tributário comparativo (Modelo Atual vs Novos Tributos) no fechamento e nos detalhes da venda
-- Emissão de NF-e e impressão de comprovante contendo o espelho de tributos calculados
+#### 3.2.7 Caderno de Faltas
+- Registro manual ou automático de produtos procurados por clientes e não encontrados no estoque.
+- Campos de registro: Produto (cadastrado ou descrição avulsa), Quantidade Solicitada, Nível de Prioridade (Alta, Média, Baixa), Cliente Interessado, Operador e Status (Pendente, Em Pedido, Atendido, Cancelado).
+- Filtros por período, prioridade, status e fornecedor.
+- Integração direta com o Assistente de Pedidos para conversão de faltas em compras.
 
-#### 3.2.8 Pré-Vendas
-- Foco automático no campo de busca de produtos ao carregar a tela ou criar nova pré-venda
-- Fluxo de adição priorizando digitação e busca antes da seleção de itens
-- Suporte a atalhos de teclado:
-  - `F1`: Criar nova pré-venda
-  - `F2`: Alternar marcação de Tele-entrega
-  - `F3`: Finalizar e enviar para o PDV
-  - `Esc`: Fechar modal ou cancelar operação atual
-- Barra de legenda fixa exibindo os atalhos disponíveis
-- Cálculo preliminar dos tributos da Reforma Tributária por item na pré-venda
-- Listagem de pré-vendas pendentes, edição inline e botão「Finalizar no PDV」
+#### 3.2.8 Assistente de Pedidos de Reposição
+- Motor de sugestão de compras baseado no cruzamento de: Saldo Atual de Estoque, Estoque Mínimo/Segurança, Média Diária de Vendas (Giro) e Itens Registrados no Caderno de Faltas.
+- Geração de sugestão agrupada por Fornecedor ou Fabricante.
+- Ajuste manual das quantidades sugeridas antes da confirmação.
+- Exportação ou conversão direta da sugestão em Pedido de Compra formal.
 
-#### 3.2.9 Cadastros
-- Clientes: dados cadastrais, limite de crédito e gerenciamento de múltiplos endereços (rotulados com Casa, Trabalho, Outro e principal)
-- Produtos:
-  - Cadastro de descrição, código de barras, preço de custo, preço de venda, estoque mínimo e atual
-  - Vínculo a Grupo de Produtos, indicadores de controlado (SNGPC), termolábil e Farmácia Popular
-  - Aba「Tributação 2027 (CBS/IBS)」:
-    - Seletor de Classificação Tributária / Benefício: Tributação Integral, Redução de 60% (medicamentos/alimentos básicos), Alíquota Zero (Cesta Básica Nacional/medicamentos específicos), Isento e Imposto Seletivo
-    - Campos específicos: Código de Classificação Tributária (`cClassTrib`), Alíquota CBS (%), Alíquota IBS (%) e Alíquota IS (%)
-    - Botão「Puxar Padrão da Empresa」para carregar valores configurados globalmente, permitindo posterior edição manual por produto
-- Grupos de Produtos: cadastro de categorias e definição do percentual de comissão padrão
-- Fornecedores e Funcionários (com comissão base padrão do operador)
-- Filiais da rede
+#### 3.2.9 Balanço Loja Aberta (Inventário Contínuo)
+- Realização de inventário e contagem física sem necessidade de interrupção das vendas ou fechamento do estabelecimento.
+- Abertura de sessões de contagem por setor, prateleira, grupo de produtos ou lista específica.
+- Algoritmo de compensação automática: vendas realizadas durante o período da contagem são computadas no saldo teórico final.
+- Apuração de divergências (Quantidade Física vs Quantidade Contábil Ajustada) com cálculo do impacto financeiro (sobra/falta).
+- Botão de aplicação de ajustes com justificativa obrigatória e registro de auditoria.
 
-#### 3.2.10 Vendas
-- Histórico de Vendas com filtros por período, operador, canal e cancelamento justificado
-- Detalhamento da venda com visualização individualizada dos valores calculados de CBS, IBS e IS por item e consolidados
-- Módulo de Crediário com controle de parcelas e quitação
+#### 3.2.10 Cadastros
+- Clientes: dados pessoais/empresariais, múltiplos endereços (casa, trabalho, entrega), convênios e limite de crediário.
+- Produtos: código de barras, descrição, fabricante, preço de custo, margem, preço de venda, estoque mínimo, localização, grupo e aba de Tributação 2027 (CBS/IBS/IS, código `cClassTrib`, alíquotas e botão「Puxar Padrão da Empresa」).
+- Grupos de Produtos: categorização e taxa de comissão percentual por grupo.
+- Fornecedores, Funcionários e Filiais.
 
-#### 3.2.11 Caixa e Conferência de Caixa
-- Abertura de Caixa: registro de fundo de troco inicial
-- Fechamento de Caixa: conferência cega pelo operador
-- Conferência de Caixa (Administrador):
-  - Comparativo entre Valores Esperados versus Valores Informados por forma de pagamento
-  - Cálculo e destaque de divergências monetárias
-  - Botão de「Aprovar Conferência」com registro de parecer do gestor e data/hora
-  - Emissão de Relatório de Divergências de Caixa em PDF
+#### 3.2.11 Caixa e Relatório Consolidado
+- Registro de Abertura de Caixa (fundo de troco), Sangrias (retiradas) e Suprimentos (aportes) com justificativa.
+- Fechamento de Caixa cego pelo operador com declaração de valores por forma de pagamento.
+- Relatório Consolidado de Caixa: visualização integrada de todo o ciclo do caixa (valor inicial, total de sangrias, total de suprimentos, vendas discriminadas por meio de pagamento, saldo esperado, saldo declarado e diferença apurada).
+- Conferência Administrativa com aprovação formal, parecer do gestor e geração de relatório em PDF.
 
-#### 3.2.12 Financeiro
-- Contas a Receber (Crediário) com carnês e controle de inadimplência
-- Contas a Pagar: lançamentos de duplicatas de compras e despesas operacionais
+#### 3.2.12 Fiscal e Tributação
+- Emissão, cancelamento, inutilização e consulta de NF-e via webservice SEFAZ.
+- Módulo de configuração da Reforma Tributária (CBS, IBS, IS) com alíquotas padrão e seletor de regime de transição anual.
+- Simulação tributária para validação de regras em vendas normais e convênios/PBM.
 
-#### 3.2.13 Estoque e Pedidos de Faltas
-- Controle de movimentações, validade, perdas, transferências e temperatura
-- Módulo de Pedidos de Compra:
-  - Pedidos manuais de reposição para fornecedores cadastrados
-  - Sugestão de Faltas por Demanda baseada no histórico de vendas, consumo médio diário e estoque mínimo
+#### 3.2.13 Integrações do Setor Farmacêutico
+- SNGPC: escrituração e geração de arquivos de movimentação de medicamentos controlados e antimicrobianos.
+- Farmácia Popular: autorização de transações, validação de CRM/receita e relatório de estorno/reembolso.
+- Epharma e PBMs: consulta de elegibilidade de convênios, descontos subsidiados e autorização de venda.
+- Portal da Drogaria: sincronização de pedidos e importação de notas fiscais de entrada.
 
-#### 3.2.14 Comissões
-- Motor de cálculo de comissão considerando prioritariamente o percentual do Grupo de Produtos do item
-- Aplicação do percentual base do Vendedor caso o produto não pertença a um grupo ou o percentual seja nulo (fallback)
-- Relatórios de Comissões por Vendedor e por Grupo de Produtos
-
-#### 3.2.15 Integrações de Saúde e Fiscais
-- SNGPC: geração e transmissão de XML de movimentação de controlados
-- Portal da Drogaria: sincronização e importação de notas fiscais de entrada
-- Epharma e Farmácia Popular: consulta de elegibilidade, subsídios e relatórios de reembolso
-- SEFAZ NF-e: emissão, cancelamento, reenvio e geração de DANFE com suporte aos campos tributários vigentes
-
-#### 3.2.16 Configurações e Manutenção de Dados
-- Manutenção e Reparo de Dados com diagnóstico e saneamento de tabelas
-- Limpeza de cache local sem perda de registros salvos
-- Exportação e restauração de backup completo em formato `.json` compatível com a nova estrutura tributária
-- Parâmetro global: permitir/bloquear venda e pré-venda de produtos sem estoque
-- Gestão de Perfis de Acesso
+#### 3.2.14 Controle de Acesso e Segurança
+- Gestão de Perfis de Acesso (Administrador, Gerente, Farmacêutico, Balconista, Caixa, Estoquista).
+- Matriz de permissões com controle granular por módulo: Leitura, Inclusão, Edição, Exclusão e Operações Especiais (conceder desconto, aprovar balanço, sangria, conferência de caixa).
+- Manutenção e saneamento de registros com persistência e integridade em banco de dados central.
 
 ## 4. Regras de Negócio e Lógica
 
-### 4.1 Configuração e Cálculo da Reforma Tributária (CBS, IBS, IS)
-- O sistema permite definir alíquotas padrão da empresa para CBS e IBS, além de habilitar o IS e definir sua alíquota
-- O seletor de Regime de Transição define o comportamento dos cálculos fiscais por ano de vigência (ex.: 2026 com alíquotas de teste de CBS 0,9% e IBS 0,1%; 2027 com transição ampliada ou modelo híbrido com ICMS/PIS/COFINS)
-- No cadastro de produto, ao acionar「Puxar Padrão da Empresa」, os campos de CBS, IBS e IS assumem os valores padrões globais, podendo ser customizados pelo usuário
-- Aplicação de benefícios tributários no cálculo por item:
-  - Tributação Integral: aplica alíquotas cheias de CBS e IBS
-  - Redução de 60%: alíquota efetiva = alíquota base * 0,40
-  - Alíquota Zero / Isento: alíquotas efetivas de CBS e IBS = 0%
-  - Imposto Seletivo (IS): incide apenas em produtos marcados com incidência de IS sobre o valor líquido do item
-- Os valores calculados de CBS, IBS e IS de cada item são totalizados e armazenados de forma retrocompatível na estrutura da venda
+### 4.1 Ciclo de Pré-Venda e Envio ao Caixa
+- A pré-venda gerada no celular ou terminal web registra os itens, quantidades, valores e identificação do cliente/atendente.
+- Ao acionar「Encaminhar ao Caixa」, a pré-venda assume o status「Pendente no Caixa」e gera um identificador único de chamada.
+- O operador do PDV importa a pré-venda pelo código ou seleção em lista; os itens são carregados no PDV para recebimento.
+- O estoque físico é reservado temporariamente e baixado definitivamente apenas no momento da conclusão do pagamento no PDV.
 
-### 4.2 Venda de Produtos sem Estoque
-- Quando a opção de permitir venda sem estoque estiver ativa, o sistema não bloqueia itens com quantidade <= 0 no PDV ou na Pré-Venda
-- Em cada item adicionado sem saldo, é exibido o badge visual「Sem Estoque」
-- O estoque é debitado na finalização, ficando com saldo negativo quando aplicável
+### 4.2 Caderno de Faltas e Assistente de Pedidos
+- Cada registro no Caderno de Faltas incrementa o contador de demanda reprimida do produto.
+- O Assistente de Pedidos calcula a quantidade de reposição sugerida com base na fórmula: `Qtd Sugerida = (Consumo Médio Diário * Dias de Cobertura) + Qtd em Falta + Estoque de Segurança - Estoque Atual - Pedidos Já Emitidos em Trânsito`.
+- Ao gerar um pedido de compra que contenha produtos do Caderno de Faltas, o status desses itens de falta é atualizado automaticamente para「Em Pedido」.
 
-### 4.3 Fluxo e Atalhos na Pré-Venda
-- Ao abrir a tela de Pré-Vendas ou pressionar `F1`, o sistema foca automaticamente no campo de pesquisa de produto
-- Atalho `F2` alterna o status para tele-entrega
-- Atalho `F3` finaliza e envia a pré-venda para o PDV
-- Atalho `Esc` fecha modais ou limpa a operação atual
-- Legenda fixa de atalhos permanece visível na tela
+### 4.3 Balanço Loja Aberta e Compensação de Vendas
+- Ao iniciar a contagem de um item, o sistema registra o carimbo de data/hora inicial.
+- Quantidade Teórica Final = `Estoque no Início da Sessão - Vendas Faturadas Durante a Contagem + Devoluções/Entradas Durante a Contagem`.
+- Divergência Apurada = `Quantidade Física Contada - Quantidade Teórica Final`.
+- A aprovação do balanço ajusta o estoque no banco de dados para a quantidade física apurada e gera lançamento contábil de ajuste de inventário.
 
-### 4.4 Cálculo de Comissão por Grupos de Produtos e Fallback
-- Se o produto tiver Grupo de Produtos com percentual definido (> 0), utiliza-se o percentual do grupo
-- Se o produto não tiver grupo ou o percentual for zero/nulo, aplica-se a comissão base do vendedor (fallback)
+### 4.4 Consulta Rápida de Preços
+- A tela de consulta opera de forma não bloqueante e independente de vendas em andamento.
+- Apresenta sempre o preço final vigente (considerando promoções ativas) e o saldo disponível em estoque.
 
-### 4.5 Conferência de Caixa Administrativa
-- Exclusiva para perfil Administrador
-- Comparação entre valor esperado (sistema) e informado (fechamento cego) por meio de pagamento
-- Aprovação gera registro imutável com ID do administrador, data/hora e parecer
+### 4.5 Consolidação e Relatório de Caixa
+- O Relatório Consolidado de Caixa computa: `Saldo Final Esperado = Fundo Inicial + Total Suprimentos + Total Vendas (Dinheiro) - Total Sangrias`.
+- Vendas em meios eletrônicos (Cartão, PIX, Crediário, Farmácia Popular) são totalizadas em seções segregadas para conferência de comprovantes e lotes.
 
-### 4.6 Sugestão de Pedido de Faltas por Demanda
-- Análise do histórico de vendas: `Média Diária = Total de Unidades Vendidas no Período / Dias do Período`
-- Sugestão: `Quantidade Sugerida = (Média Diária * Dias de Cobertura Desejados) - Estoque Atual` para itens zerados ou abaixo do estoque mínimo
+### 4.6 Controle Granular de Acesso
+- Todo endpoint e tela operacional valida o perfil do usuário logado antes de liberar a visualização ou ação.
+- Operações críticas (descontos acima do limite, cancelamento de venda, sangria e ajuste de estoque) exigem autorização de perfil com permissão correspondente.
 
-### 4.7 Manutenção, Reparo e Retrocompatibilidade de Dados
-- O saneador de dados normaliza valores nulos/corrompidos para 0 e preserva registros legados sem campos tributários novos, preenchendo-os com valores padrão sem quebrar a integridade das tabelas
+### 4.7 Regras da Reforma Tributária (CBS, IBS, IS)
+- Aplicação de alíquotas conforme classificação do produto: Integral, Redução de 60% (alíquota base * 0,40), Alíquota Zero (0%) e incidência de IS quando assinalado.
+- Persistência das informações tributárias calculadas por item no registro da venda no banco de dados.
 
 ## 5. Exceções e Situações de Contorno
 
 | Situação | Tratamento |
 |---|---|
-| Produto antigo sem campos da Reforma Tributária | Tratar com fallback para o padrão da empresa configurado ou valores zerados, mantendo funcionamento normal |
-| Ano de vigência fiscal alterado nas configurações | Recalcular automaticamente os cálculos das novas vendas a partir da confirmação, sem alterar vendas já finalizadas |
-| Tentativa de venda de item com estoque zerado com trava ativada | Bloquear inclusão e notificar falta de estoque ao operador |
-| Tentativa de venda de item com estoque zerado com trava desativada | Permitir inclusão, exibir badge「Sem Estoque」e registrar saldo negativo |
-| Usuário não administrador tentando acessar a Conferência de Caixa | Negar acesso e redirecionar para a tela inicial com aviso de permissão insuficiente |
-| Grupo de produto sem comissão cadastrada | Aplicar automaticamente a comissão padrão cadastrada no vendedor |
-| Vendedor e grupo sem comissão | Registrar percentual de comissão de 0% para o item |
-| Falha inesperada durante execução de rotina | Exibir tela amigável de recuperação com opção de reparo de dados |
-| Chave serial inválida ou expirada | Manter bloqueio e apresentar tela de ativação de licença |
+| Pré-venda importada no PDV contém item cujo estoque se esgotou | Se a venda sem estoque estiver permitida, exibe aviso e prossegue; caso contrário, bloqueia a finalização até ajuste |
+| Venda realizada simultaneamente à contagem no Balanço Loja Aberta | O motor de inventário compensa a baixa da venda no saldo teórico sem gerar falsa divergência |
+| Produto buscado no PDV/Consulta de Preços não cadastrado | Exibe alerta e oferece atalho direto para registro no Caderno de Faltas ou Cadastro de Produtos |
+| Operador sem permissão tenta realizar sangria ou aprovar balanço | Solicita liberação por credenciais de supervisor/administrador ou nega a operação |
+| Divergência identificada no fechamento de caixa | Exibe a diferença no Relatório Consolidado e marca a conferência como pendente de parecer administrativo |
+| Tentativa de cadastrar produto com falta já existente em aberto | Incrementa a quantidade solicitada na falta existente e atualiza a data da última procura |
 
 ## 6. Critérios de Aceitação
 
-1. O administrador acessa a tela「Tributação / Reforma 2027」no menu Configurações ou Fiscal, define as alíquotas padrão de CBS, IBS, IS, seleciona o ano de vigência da transição e salva os parâmetros com sucesso
-2. Na tela de simulação tributária, o usuário testa a parametrização configurada para os fluxos de Farmácia Popular, SNGPC e Portal da Drogaria, visualizando o cálculo correspondente de CBS, IBS e IS
-3. No cadastro e edição de produtos, a aba「Tributação 2027 (CBS/IBS)」permite selecionar o benefício tributário (Integral, Redução 60%, Alíquota Zero, Isento, IS), preencher o `cClassTrib`, preencher as alíquotas e carregar valores automaticamente via botão「Puxar Padrão da Empresa」
-4. Ao lançar itens no PDV e na Pré-Venda, o sistema apura o valor de CBS, IBS e IS de cada produto conforme alíquotas e reduções configuradas, salvando os dados fiscais na venda e exibindo o resumo tributário comparativo
-5. Ao acessar a tela de Pré-Vendas, o campo de busca de produtos recebe foco automático para digitação imediata, e os atalhos F1, F2, F3 e Esc executam suas respectivas ações
-6. Com a permissão de venda sem estoque habilitada, o PDV e a Pré-Venda aceitam itens com estoque zerado ou negativo, exibindo badge visual de「Sem Estoque」na listagem do carrinho
-7. O administrador acessa a tela de Conferência de Caixa, visualiza o comparativo de valores esperados versus informados por meio de pagamento, identifica sobras/faltas e conclui a aprovação registrando a conferência no histórico
-8. O sistema calcula a comissão do vendedor aplicando o percentual configurado no Grupo de Produtos do item vendido e, na ausência deste, aplica o percentual de comissão cadastrado no funcionário (fallback)
-9. A rotina de Manutenção e Reparo de Dados varre a base de dados, normaliza valores nulos nas novas colunas tributárias e preserva a retrocompatibilidade com vendas e cadastros prévios
-10. O sistema bloqueia terminais sem licença ativa e valida a chave serial online no endpoint de licenças, permitindo operação offline enquanto a data for válida
+1. O balconista cria uma pré-venda em dispositivo móvel ou desktop, adiciona itens e aciona「Encaminhar ao Caixa」, disponibilizando-a imediatamente na listagem de importação do PDV.
+2. O operador do PDV localiza e importa a pré-venda pendente, processa as formas de pagamento informadas e conclui a venda com baixa de estoque e emissão fiscal.
+3. O usuário realiza a Consulta de Preços informando código de barras ou descrição e obtém em menos de 1 segundo o preço de venda, promoções, localização física e estoque atual.
+4. O usuário registra uma demanda não atendida no Caderno de Faltas com produto, quantidade, prioridade e status, visualizando o registro na listagem com filtros operacionais.
+5. O Assistente de Pedidos calcula e exibe a sugestão de compras cruzando estoque mínimo, giro médio diário e demandas do Caderno de Faltas, permitindo edição e geração de pedido.
+6. O responsável executa a contagem de itens na funcionalidade Balanço Loja Aberta com movimentação de vendas em paralelo, apura as divergências líquidas compensadas e aplica os ajustes de estoque.
+7. A consulta ao Fichário do Cliente exibe dados cadastrais, limite de crédito disponível, parcelas de crediário em aberto e histórico detalhado de compras anteriores.
+8. O Relatório Consolidado de Caixa apresenta o extrato completo da sessão de caixa contendo valor de abertura, suprimentos, sangrias, vendas por modalidade de pagamento e divergências apuradas.
+9. O módulo de Controle de Acesso permite criar perfis e configurar permissões específicas por módulo, bloqueando telas e botões de usuários sem a devida autorização.
+10. A estrutura de dados grava todas as movimentações de pré-vendas, faltas, balanços, caixas e tributos em banco de dados centralizado de forma retrocompatível.
 
 ## 7. Funcionalidades Não Implementadas Nesta Versão
 
-- Gestão hospitalar e controle de leitos de internação
-- Emissão de NFC-e com SAT Fiscal físico dedicado
-- Reconhecimento facial para autenticação de operadores
-- Sistema nativo de videoconferência para telemedicina
+- Módulo hospitalar de dispensação em leito e controle de enfermagem
+- Emissão de cupom fiscal via SAT físico dedicado
+- Reconhecimento facial para login de operadores
+- Sistema de transmissão de vídeo ao vivo para consultas de telemedicina

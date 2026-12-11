@@ -14,20 +14,25 @@ export const ALL_MODULES: ModuleDefinition[] = [
   // PDV / Vendas
   { key: 'pdv',           label: 'PDV / Caixa',        group: 'PDV / Caixa',   paths: ['/pdv'] },
   { key: 'pre_vendas',    label: 'Pré-Vendas',          group: 'Pré-Vendas',    paths: ['/pre-vendas'] },
+  { key: 'consulta_preco',label: 'Consulta de Preço',   group: 'PDV / Caixa',   paths: ['/consulta-preco'] },
   { key: 'vendas',        label: 'Vendas',              group: 'Vendas',        paths: ['/vendas'] },
   { key: 'crediario',     label: 'Crediário',           group: 'Vendas',        paths: ['/crediario'] },
   { key: 'caixa',         label: 'Caixa',               group: 'Caixa',         paths: ['/caixa'] },
+  { key: 'relatorio_caixa',label: 'Relatório de Caixa', group: 'Caixa',         paths: ['/relatorio-caixa'] },
   // Financeiro
   { key: 'contas_receber', label: 'Contas a Receber',   group: 'Financeiro',    paths: ['/contas-receber'] },
   { key: 'contas_pagar',   label: 'Contas a Pagar',     group: 'Financeiro',    paths: ['/contas-pagar'] },
   // Cadastros
   { key: 'clientes',      label: 'Clientes',            group: 'Cadastros',     paths: ['/clientes'] },
+  { key: 'fichario',      label: 'Fichário',            group: 'Cadastros',     paths: ['/fichario'] },
   { key: 'produtos',      label: 'Produtos',            group: 'Cadastros',     paths: ['/produtos'] },
   { key: 'fornecedores',  label: 'Fornecedores',        group: 'Cadastros',     paths: ['/fornecedores'] },
   { key: 'funcionarios',  label: 'Funcionários',        group: 'Cadastros',     paths: ['/funcionarios'] },
   { key: 'filiais',       label: 'Filiais',             group: 'Cadastros',     paths: ['/filiais'] },
   // Estoque
   { key: 'estoque',       label: 'Controle de Estoque', group: 'Estoque',       paths: ['/estoque'] },
+  { key: 'faltas',        label: 'Caderno de Faltas',   group: 'Estoque',       paths: ['/faltas'] },
+  { key: 'balanco',       label: 'Balanço Loja Aberta', group: 'Estoque',       paths: ['/balanco'] },
   { key: 'validade',      label: 'Validade',            group: 'Estoque',       paths: ['/validade'] },
   { key: 'pedidos_compra',label: 'Pedidos de Compra',   group: 'Estoque',       paths: ['/pedidos-compra'] },
   { key: 'temperatura',   label: 'Temperatura',         group: 'Estoque',       paths: ['/temperatura'] },
@@ -67,10 +72,10 @@ export const ALL_MODULES: ModuleDefinition[] = [
 export const DEFAULT_ROLE_MODULES: Record<UserRole, string[]> = {
   admin: ALL_MODULES.map(m => m.key), // tudo
   manager: [
-    'pdv','pre_vendas','vendas','crediario','caixa',
+    'pdv','pre_vendas','consulta_preco','vendas','crediario','caixa','relatorio_caixa',
     'contas_receber','contas_pagar',
-    'clientes','produtos','fornecedores','funcionarios','filiais',
-    'estoque','validade','pedidos_compra','temperatura','demanda','entrada_mercadorias',
+    'clientes','fichario','produtos','fornecedores','funcionarios','filiais',
+    'estoque','faltas','balanco','validade','pedidos_compra','temperatura','demanda','entrada_mercadorias',
     'nfe','portal_drogaria','epharma','farmacia_popular',
     'fidelidade','cashback',
     'prescricoes','manipulacao','telemedicina','convenios',
@@ -78,17 +83,17 @@ export const DEFAULT_ROLE_MODULES: Record<UserRole, string[]> = {
     'marketing','catalogo','relatorios','chatbot',
   ],
   pharmacist: [
-    'pdv','pre_vendas','clientes','produtos',
-    'estoque','validade','sngpc','nfe','entrada_mercadorias',
+    'pdv','pre_vendas','consulta_preco','clientes','fichario','produtos',
+    'estoque','faltas','balanco','validade','sngpc','nfe','entrada_mercadorias',
     'prescricoes','manipulacao','telemedicina',
     'ponto','chatbot',
   ],
   cashier: [
-    'pdv','pre_vendas','vendas','caixa',
-    'clientes','produtos','ponto','chatbot',
+    'pdv','pre_vendas','consulta_preco','vendas','caixa','relatorio_caixa',
+    'clientes','fichario','produtos','ponto','chatbot',
   ],
   deliverer: ['entregas','ponto'],
-  user: ['pdv','pre_vendas','clientes','produtos','vendas','ponto'],
+  user: ['pdv','pre_vendas','consulta_preco','clientes','fichario','produtos','vendas','ponto'],
 };
 
 // Grupos únicos para filtro na UI

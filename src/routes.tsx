@@ -45,6 +45,11 @@ import EntradaMercadoriasPage from './pages/EntradaMercadoriasPage';
 import ImportacaoPage from './pages/ImportacaoPage';
 import GruposProdutosPage from './pages/GruposProdutosPage';
 import TributacaoPage from './pages/TributacaoPage';
+import FaltasPage from './pages/FaltasPage';
+import BalancoPage from './pages/BalancoPage';
+import ConsultaPrecoPage from './pages/ConsultaPrecoPage';
+import FicharioPage from './pages/FicharioPage';
+import RelatorioCaixaPage from './pages/RelatorioCaixaPage';
 
 export interface RouteConfig {
   name: string;
@@ -61,8 +66,10 @@ export const routes: RouteConfig[] = [
   { name: 'Dashboard', path: '/dashboard', element: <DashboardPage /> },
   { name: 'PDV', path: '/pdv', element: <PDVPage /> },
   { name: 'Pré-Vendas', path: '/pre-vendas', element: <PreVendasPage /> },
+  { name: 'Consulta de Preço', path: '/consulta-preco', element: <ConsultaPrecoPage /> },
   // Cadastros
   { name: 'Clientes', path: '/clientes', element: <ClientesPage /> },
+  { name: 'Fichário', path: '/fichario', element: <FicharioPage /> },
   { name: 'Produtos', path: '/produtos', element: <ProdutosPage /> },
   { name: 'Grupos de Produtos', path: '/grupos-produtos', element: <GruposProdutosPage /> },
   { name: 'Fornecedores', path: '/fornecedores', element: <FornecedoresPage /> },
@@ -73,11 +80,14 @@ export const routes: RouteConfig[] = [
   { name: 'Crediário', path: '/crediario', element: <CrediarioPage /> },
   // Caixa
   { name: 'Caixa', path: '/caixa', element: <CaixaPage /> },
+  { name: 'Relatório de Caixa', path: '/relatorio-caixa', element: <RelatorioCaixaPage /> },
   // Financeiro
   { name: 'Contas a Receber', path: '/contas-receber', element: <ContasReceberPage /> },
   { name: 'Contas a Pagar', path: '/contas-pagar', element: <ContasPagarPage /> },
   // Estoque
   { name: 'Estoque', path: '/estoque', element: <EstoquePage /> },
+  { name: 'Caderno de Faltas', path: '/faltas', element: <FaltasPage /> },
+  { name: 'Balanço Loja Aberta', path: '/balanco', element: <BalancoPage /> },
   { name: 'Entrada de Mercadorias', path: '/entrada-mercadorias', element: <EntradaMercadoriasPage /> },
   { name: 'Validade', path: '/validade', element: <ValidadePage /> },
   { name: 'Pedidos de Compra', path: '/pedidos-compra', element: <PedidosCompraPage /> },

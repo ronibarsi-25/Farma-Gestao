@@ -2,3 +2,5 @@
 20261207120000_repair_table_function.sql
 20261207180000_product_groups_commissions.sql
 20261210113150_add_tax_reform.sql
+20261211162358_add_digifarma_modules.sql
+20261211164109_fix_security_findings.sql

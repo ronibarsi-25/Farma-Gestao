@@ -35,9 +35,9 @@ export default function RelatoriosPage() {
     }
     if (type === 'validade') {
       const future = new Date(Date.now() + 90 * 86400000).toISOString();
-      const { data } = await supabase.from('product_batches').select('batch_number, expiry_date, quantity, product:products(name)').lt('expiry_date', future).gt('quantity', 0).order('expiry_date');
+      const { data } = await supabase.from('products').select('name, batch_number, expiry_date, stock_quantity').eq('is_active', true).not('expiry_date', 'is', null).lt('expiry_date', future).gt('stock_quantity', 0).order('expiry_date');
       return { headers: ['Produto', 'Lote', 'Validade', 'Qtd.'], rows: // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (data || []).map((b: any) => [b.product?.name || '-', b.batch_number, new Date(b.expiry_date).toLocaleDateString('pt-BR'), b.quantity]) };
+      (data || []).map((b: any) => [b.name || '-', b.batch_number, new Date(b.expiry_date).toLocaleDateString('pt-BR'), b.stock_quantity]) };
     }
     if (type === 'crediario') {
       const { data } = await supabase.from('credit_sales').select('*, client:clients(name)').eq('status', 'aberto').order('due_date');

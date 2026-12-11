@@ -59,7 +59,7 @@ function formatAddress(a: ClientAddress): string {
 
 interface PreSale {
   id: string;
-  status: 'em_aberto' | 'finalizada' | 'cancelada';
+  status: 'em_aberto' | 'enviado_caixa' | 'finalizada' | 'cancelada';
   notes?: string;
   delivery_address?: string | null;
   teleentrega?: boolean;
@@ -72,6 +72,7 @@ interface PreSale {
 
 const STATUS_BADGE: Record<string, ReactElement> = {
   em_aberto: <Badge className="gap-1 text-xs bg-primary/10 text-primary border-primary/30 border"><Clock className="w-3 h-3" />Em Aberto</Badge>,
+  enviado_caixa: <Badge className="gap-1 text-xs bg-warning/10 text-warning border-warning/30 border"><ShoppingCart className="w-3 h-3" />No Caixa</Badge>,
   finalizada: <Badge className="badge-active gap-1 text-xs"><CheckCircle className="w-3 h-3" />Finalizada</Badge>,
   cancelada: <Badge variant="destructive" className="gap-1 text-xs"><Ban className="w-3 h-3" />Cancelada</Badge>,
 };
@@ -389,11 +390,13 @@ export default function PreVendasPage() {
   };
 
   // Finalizar no PDV: navegar passando os itens via state
-  const finalizarNoPDV = (ps: PreSale) => {
+  const finalizarNoPDV = async (ps: PreSale) => {
     if (!ps.pre_sale_items || ps.pre_sale_items.length === 0) {
       toast.error('Pré-venda sem itens');
       return;
     }
+    await supabase.from('pre_sales').update({ status: 'enviado_caixa' }).eq('id', ps.id);
+    toast.success('Pré-venda encaminhada ao caixa');
     navigate('/pdv', {
       state: {
         preSaleId: ps.id,
@@ -540,6 +543,7 @@ export default function PreVendasPage() {
                   <SelectContent>
                     <SelectItem value="todos">Todos</SelectItem>
                     <SelectItem value="em_aberto">Em Aberto</SelectItem>
+                    <SelectItem value="enviado_caixa">No Caixa</SelectItem>
                     <SelectItem value="finalizada">Finalizadas</SelectItem>
                     <SelectItem value="cancelada">Canceladas</SelectItem>
                   </SelectContent>
@@ -618,10 +622,10 @@ export default function PreVendasPage() {
                                 size="sm"
                                 className="h-7 gap-1 text-xs"
                                 onClick={() => finalizarNoPDV(ps)}
-                                title="Finalizar no PDV"
+                                title="Encaminhar ao Caixa"
                               >
                                 <ShoppingCart className="w-3 h-3" />
-                                <span className="hidden md:inline">Finalizar no PDV</span>
+                                <span className="hidden md:inline">Encaminhar ao Caixa</span>
                                 <ArrowRight className="w-3 h-3 md:hidden" />
                               </Button>
                               <Button variant="ghost" size="icon" className="h-7 w-7" title="Editar"
