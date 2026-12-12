@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { createElement, useEffect, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layouts/MainLayout';
 import { supabase } from '@/db/supabase';
@@ -19,7 +19,7 @@ import {
   ShoppingBag, Plus, RefreshCw, X, Edit, Trash2,
   CheckCircle, Clock, Ban, User, Search, ShoppingCart,
   PackagePlus, Minus, ArrowRight, MapPin, Home, Truck,
-  Keyboard, AlertTriangle, MessageCircle, Copy,
+  Keyboard, AlertTriangle, MessageCircle, Copy, ExternalLink,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -147,6 +147,12 @@ export default function PreVendasPage() {
   const [formQuotePhone, setFormQuotePhone] = useState('');
   const [quoteTarget, setQuoteTarget] = useState<PreSale | null>(null);
   const [quotePhone, setQuotePhone] = useState('');
+  const [whatsappPanelOpen, setWhatsappPanelOpen] = useState(false);
+  const [webviewFailed, setWebviewFailed] = useState(false);
+  const webviewRef = useRef<HTMLElement | null>(null);
+  const isElectron = typeof navigator !== 'undefined'
+    && (/electron/i.test(navigator.userAgent)
+      || Boolean((window as unknown as { process?: { type?: string } }).process?.type === 'renderer'));
 
   useEffect(() => { loadPreSales(); }, []);
 
@@ -491,7 +497,19 @@ export default function PreVendasPage() {
       toast.error('Informe um telefone válido com DDD');
       return false;
     }
-    window.open(`https://web.whatsapp.com/send?phone=${normalized}&text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    const url = `https://web.whatsapp.com/send?phone=${normalized}&text=${encodeURIComponent(message)}`;
+    if (isElectron && whatsappPanelOpen && webviewRef.current) {
+      const webview = webviewRef.current as unknown as { loadURL?: (target: string) => void };
+      if (webview.loadURL) {
+        try {
+          webview.loadURL(url);
+          return true;
+        } catch {
+          // Webview indisponível: usa a janela popup como fallback.
+        }
+      }
+    }
+    window.open(url, 'whatsapp-quote', 'width=1200,height=800,noopener,noreferrer');
     return true;
   };
 
@@ -504,10 +522,21 @@ export default function PreVendasPage() {
     }
   };
 
-  const openQuoteDialog = (ps: PreSale) => {
-    setQuoteTarget(ps);
-    setQuotePhone(ps.client?.phone || '');
+  const openWhatsAppPanel = (ps?: PreSale) => {
+    setQuoteTarget(ps || null);
+    setQuotePhone(ps?.client?.phone || '');
+    setWebviewFailed(false);
+    setWhatsappPanelOpen(true);
   };
+
+  useEffect(() => {
+    if (!whatsappPanelOpen || !isElectron) return;
+    const el = webviewRef.current;
+    if (!el) return;
+    const onFail = () => setWebviewFailed(true);
+    el.addEventListener('did-fail-load', onFail);
+    return () => el.removeEventListener('did-fail-load', onFail);
+  }, [whatsappPanelOpen, isElectron]);
 
   const formQuoteMessage = buildQuoteMessage({
     id: editingId || 'NOVA',
@@ -520,7 +549,7 @@ export default function PreVendasPage() {
 
   return (
     <MainLayout>
-      <div className="space-y-5">
+      <div className={`space-y-5 transition-all ${whatsappPanelOpen ? 'md:pr-[45vw]' : ''}`}>
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center gap-3 justify-between">
           <div className="flex items-center gap-2">
@@ -532,7 +561,7 @@ export default function PreVendasPage() {
               <RefreshCw className="w-3 h-3" /> Atualizar
             </Button>
             <Button variant="outline" size="sm" className="h-8 gap-1 text-xs"
-              onClick={() => window.open('https://web.whatsapp.com', '_blank', 'noopener,noreferrer')}>
+              onClick={() => openWhatsAppPanel()}>
               <MessageCircle className="w-3 h-3" /> WhatsApp Web
             </Button>
             <Button size="sm" className="h-8 gap-1 text-xs" onClick={() => openNew()}>
@@ -698,8 +727,12 @@ export default function PreVendasPage() {
                       <td className="px-4 py-2 text-center">{STATUS_BADGE[ps.status]}</td>
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-success hover:text-success" title="Enviar orçamento via WhatsApp"
-                            onClick={() => openQuoteDialog(ps)}>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" title="Copiar Orçamento"
+                            onClick={() => copyQuoteMessage(buildQuoteMessage(ps))}>
+                            <Copy className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-success hover:text-success" title="Abrir WhatsApp Web"
+                            onClick={() => openWhatsAppPanel(ps)}>
                             <MessageCircle className="w-3.5 h-3.5" />
                           </Button>
                           {ps.status === 'em_aberto' && (
@@ -1088,48 +1121,90 @@ export default function PreVendasPage() {
           </DialogContent>
         </Dialog>
 
-        {/* ── WhatsApp Quote Dialog ── */}
-        <Dialog open={!!quoteTarget} onOpenChange={v => { if (!v) setQuoteTarget(null); }}>
-          <DialogContent className="max-w-[calc(100%-2rem)] md:max-w-lg max-h-[90dvh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-sm">
-                <MessageCircle className="w-4 h-4 text-success" /> Enviar Orçamento via WhatsApp
-              </DialogTitle>
-            </DialogHeader>
-            {quoteTarget && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-normal text-muted-foreground">Telefone do cliente (com DDD)</label>
-                  <Input className="h-9 text-sm" placeholder="(11) 99999-9999"
-                    value={quotePhone} onChange={e => setQuotePhone(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">O WhatsApp Web será aberto na sessão já conectada nesta máquina. Se ainda não estiver conectado, faça o login na janela do WhatsApp Web.</p>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-normal text-muted-foreground">Prévia da mensagem</label>
-                  <pre className="text-xs whitespace-pre-wrap break-words bg-muted/40 border rounded-md p-3 max-h-56 overflow-y-auto font-sans">{buildQuoteMessage(quoteTarget)}</pre>
-                </div>
-                {quoteTarget.quote_sent_at && (
-                  <p className="text-xs text-success flex items-center gap-1">
-                    <CheckCircle className="w-3 h-3" /> Último envio: {format(new Date(quoteTarget.quote_sent_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+        {/* ── WhatsApp Side Panel ── */}
+        {whatsappPanelOpen && (
+          <aside aria-label="Painel do WhatsApp Web"
+            className="fixed top-0 right-0 z-[60] h-screen w-full md:w-[45vw] bg-background border-l shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <MessageCircle className="w-4 h-4 text-success shrink-0" />
+                <h2 className="text-sm font-semibold truncate">WhatsApp Web</h2>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" title="Fechar"
+                onClick={() => { setWhatsappPanelOpen(false); setQuoteTarget(null); }}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {quoteTarget ? (
+              <div className="px-4 py-3 border-b space-y-2 shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground truncate">
+                    Orçamento {quoteTarget.id.slice(0, 8).toUpperCase()} · {quoteTarget.client?.name || 'Sem cliente'}
                   </p>
-                )}
-                <div className="flex flex-col md:flex-row gap-2">
-                  <Button variant="outline" className="gap-1 flex-1" onClick={() => copyQuoteMessage(buildQuoteMessage(quoteTarget))}>
-                    <Copy className="w-4 h-4" /> Copiar mensagem
+                  <span className="text-sm font-semibold tabular-nums shrink-0">
+                    R$ {(Number(totalValue(quoteTarget)) || 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <Input className="h-8 text-xs" placeholder="Telefone com DDD"
+                    value={quotePhone} onChange={e => setQuotePhone(e.target.value)} />
+                  <Button variant="outline" size="sm" className="h-8 gap-1 text-xs shrink-0"
+                    onClick={() => copyQuoteMessage(buildQuoteMessage(quoteTarget))}>
+                    <Copy className="w-3 h-3" /> Copiar Orçamento
                   </Button>
-                  <Button className="gap-1 flex-1" onClick={() => {
+                </div>
+                <Button size="sm" className="h-8 w-full gap-1 text-xs"
+                  onClick={() => {
                     if (openWhatsAppQuote(quotePhone, buildQuoteMessage(quoteTarget))) {
                       registerQuoteSent(quoteTarget.id, quotePhone);
-                      toast.success('WhatsApp Web aberto. Confirme o envio na janela do WhatsApp.');
+                      toast.success('Conversa do orçamento aberta no WhatsApp Web.');
                     }
                   }}>
-                    <MessageCircle className="w-4 h-4" /> Abrir WhatsApp Web
-                  </Button>
-                </div>
+                  <MessageCircle className="w-3 h-3" /> Abrir conversa com o orçamento
+                </Button>
+              </div>
+            ) : (
+              <div className="px-4 py-3 border-b shrink-0">
+                <p className="text-xs text-muted-foreground">
+                  Selecione uma pré-venda na lista para preparar o orçamento. O WhatsApp Web abaixo usa a sessão conectada nesta máquina.
+                </p>
               </div>
             )}
-          </DialogContent>
-        </Dialog>
+
+            <div className="flex-1 min-h-0 bg-muted/20">
+              {isElectron && !webviewFailed ? (
+                createElement('webview' as any, {
+                  ref: webviewRef,
+                  src: 'https://web.whatsapp.com',
+                  className: 'w-full h-full',
+                  allowpopups: 'true',
+                  partition: 'persist:whatsapp',
+                } as any)
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
+                  <MessageCircle className="w-10 h-10 text-muted-foreground" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">WhatsApp Web indisponível no navegador</p>
+                    <p className="text-xs text-muted-foreground max-w-xs">
+                      A tag &lt;webview&gt; só carrega dentro do Electron. Abra o WhatsApp em uma janela popup para usar a sessão conectada nesta máquina.
+                    </p>
+                  </div>
+                  <Button size="sm" className="gap-1"
+                    onClick={() => window.open('https://web.whatsapp.com', 'whatsapp-web', 'width=1200,height=800,noopener,noreferrer')}>
+                    <ExternalLink className="w-3.5 h-3.5" /> Abrir WhatsApp em popup
+                  </Button>
+                  {quoteTarget && (
+                    <Button variant="outline" size="sm" className="gap-1"
+                      onClick={() => openWhatsAppQuote(quotePhone, buildQuoteMessage(quoteTarget))}>
+                      <MessageCircle className="w-3.5 h-3.5" /> Abrir conversa do orçamento
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
       </div>
     </MainLayout>
   );
