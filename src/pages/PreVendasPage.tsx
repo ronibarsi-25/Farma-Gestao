@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '@/components/layouts/MainLayout';
 import { supabase } from '@/db/supabase';
@@ -1174,13 +1174,13 @@ export default function PreVendasPage() {
 
             <div className="flex-1 min-h-0 bg-muted/20">
               {isElectron && !webviewFailed ? (
-                createElement('webview' as any, {
-                  ref: webviewRef,
-                  src: 'https://web.whatsapp.com',
-                  className: 'w-full h-full',
-                  allowpopups: 'true',
-                  partition: 'persist:whatsapp',
-                } as any)
+                <webview
+                  ref={webviewRef}
+                  src="https://whatsapp.com"
+                  partition="persist:whatsapp"
+                  allowpopups={true}
+                  className="w-full h-full"
+                />
               ) : (
                 <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
                   <MessageCircle className="w-10 h-10 text-muted-foreground" />
